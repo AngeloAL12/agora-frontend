@@ -1,7 +1,13 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+} from '@testing-library/react-native';
 import React from 'react';
 import { Linking } from 'react-native';
 
+import { useSocialLogin } from '@/hooks/useSocialLogin';
 import { loginWithGoogle, loginWithMicrosoft } from '@/services/authService';
 import { exchangeCodeAsync } from 'expo-auth-session';
 import { router } from 'expo-router';
@@ -23,8 +29,6 @@ const mockPromptMicrosoft = jest.fn();
 const mockStartAuthentication = jest.fn();
 const mockFinishAuthentication = jest.fn();
 
-let mockGoogleResponse: unknown = null;
-let mockMicrosoftResponse: unknown = null;
 let mockGoogleRequest: unknown = { codeVerifier: 'verifier123' };
 let mockMicrosoftRequest: unknown = { codeVerifier: 'msVerifier123' };
 
@@ -36,9 +40,9 @@ jest.mock('expo-auth-session', () => ({
     (_config: unknown, discovery: { tokenEndpoint?: string }) => {
       const isGoogle = discovery?.tokenEndpoint?.includes('googleapis');
       if (isGoogle) {
-        return [mockGoogleRequest, mockGoogleResponse, mockPromptGoogle];
+        return [mockGoogleRequest, null, mockPromptGoogle];
       }
-      return [mockMicrosoftRequest, mockMicrosoftResponse, mockPromptMicrosoft];
+      return [mockMicrosoftRequest, null, mockPromptMicrosoft];
     },
   ),
   exchangeCodeAsync: jest.fn(),
@@ -49,8 +53,6 @@ jest.mock('expo-router', () => ({
 }));
 
 const mockLogin = jest.fn();
-// useAuth must return a STABLE reference so handleLoginResponse's useCallback
-// dep on `auth` doesn't change on every re-render (which would cause infinite loops)
 jest.mock('@/context/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
@@ -90,43 +92,46 @@ function renderOnboarding() {
 describe('Onboarding Screen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockGoogleResponse = null;
-    mockMicrosoftResponse = null;
     mockGoogleRequest = { codeVerifier: 'verifier123' };
     mockMicrosoftRequest = { codeVerifier: 'msVerifier123' };
+    mockPromptGoogle
+      .mockReset()
+      .mockImplementation(() => new Promise(() => {}));
+    mockPromptMicrosoft
+      .mockReset()
+      .mockImplementation(() => new Promise(() => {}));
     mockLogin.mockResolvedValue(undefined);
-    // Return the same stable object reference every call so that `auth` never
-    // changes between renders, keeping `handleLoginResponse` stable
     const { useAuth } = jest.requireMock('@/context/AuthContext');
-    (useAuth as jest.Mock).mockReturnValue({
-      login: mockLogin,
-      token: null,
-      user: null,
-      isLoading: false,
-      isAuthenticating: false,
-      authError: null,
-      logout: jest.fn(),
-      startAuthentication: mockStartAuthentication,
-      finishAuthentication: mockFinishAuthentication,
-      setAuthError: jest.fn(),
+    (useAuth as jest.Mock).mockImplementation(function useMockAuth() {
+      const [authError, setAuthError] = React.useState<string | null>(null);
+      return {
+        login: mockLogin,
+        authError,
+        startAuthentication: () => {
+          mockStartAuthentication();
+          setAuthError(null);
+        },
+        finishAuthentication: mockFinishAuthentication,
+        setAuthError,
+      };
     });
   });
 
-  it('renders Google and Microsoft buttons', () => {
-    const { getByText } = renderOnboarding();
+  it('renders Google and Microsoft buttons', async () => {
+    const { getByText } = await renderOnboarding();
     expect(getByText('Continuar con Google')).toBeTruthy();
     expect(getByText('Continuar con Microsoft')).toBeTruthy();
   });
 
-  it('opens support, terms, and privacy links', () => {
+  it('opens support, terms, and privacy links', async () => {
     const openURLSpy = jest
       .spyOn(Linking, 'openURL')
       .mockResolvedValue(true as never);
-    const { getByText } = renderOnboarding();
+    const { getByText } = await renderOnboarding();
 
-    fireEvent.press(getByText('¿Problemas para iniciar sesión?'));
-    fireEvent.press(getByText('Términos de Servicio'));
-    fireEvent.press(getByText('Privacidad'));
+    await fireEvent.press(getByText('¿Problemas para iniciar sesión?'));
+    await fireEvent.press(getByText('Términos de Servicio'));
+    await fireEvent.press(getByText('Privacidad'));
 
     expect(openURLSpy).toHaveBeenNthCalledWith(1, 'https://ag0ra.pro/soporte');
     expect(openURLSpy).toHaveBeenNthCalledWith(2, 'https://ag0ra.pro/terminos');
@@ -138,47 +143,64 @@ describe('Onboarding Screen', () => {
     openURLSpy.mockRestore();
   });
 
-  it('pressing Google button calls promptGoogle and shows loading only on Google button', () => {
-    const { getByText, queryByText } = renderOnboarding();
-    fireEvent.press(getByText('Continuar con Google'));
+  it('pressing Google button calls promptGoogle and shows loading only on Google button', async () => {
+    const { getByText, queryByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
     expect(mockPromptGoogle).toHaveBeenCalledTimes(1);
     expect(getByText('Cargando...')).toBeTruthy();
     expect(queryByText('Continuar con Google')).toBeNull();
     expect(getByText('Continuar con Microsoft')).toBeTruthy();
   });
 
-  it('pressing Microsoft button calls promptMicrosoft', () => {
-    const { getByText } = renderOnboarding();
-    fireEvent.press(getByText('Continuar con Microsoft'));
+  it('pressing Microsoft button calls promptMicrosoft', async () => {
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
     expect(mockPromptMicrosoft).toHaveBeenCalledTimes(1);
   });
 
-  it('google cancel response clears loading state', async () => {
-    const { getByText, rerender } = renderOnboarding();
+  it('clears loading when Google is cancelled and allows a retry', async () => {
+    mockPromptGoogle.mockResolvedValueOnce({ type: 'cancel' });
+    const { getByText } = await renderOnboarding();
 
-    fireEvent.press(getByText('Continuar con Google'));
-    expect(getByText('Cargando...')).toBeTruthy();
+    await fireEvent.press(getByText('Continuar con Google'));
 
-    mockGoogleResponse = { type: 'cancel' };
-    rerender(<Onboarding />);
-    await act(async () => {});
-
-    expect(getByText('Continuar con Google')).toBeTruthy();
-    expect(mockFinishAuthentication).toHaveBeenCalled();
+    expect(mockFinishAuthentication).toHaveBeenCalledTimes(1);
+    await fireEvent.press(getByText('Continuar con Google'));
+    expect(mockPromptGoogle).toHaveBeenCalledTimes(2);
   });
 
-  it('microsoft dismiss response clears loading state', async () => {
-    const { getByText, rerender } = renderOnboarding();
+  it('clears loading when Microsoft is dismissed', async () => {
+    mockPromptMicrosoft.mockResolvedValueOnce({ type: 'dismiss' });
+    const { getByText } = await renderOnboarding();
 
-    fireEvent.press(getByText('Continuar con Microsoft'));
-    expect(getByText('Cargando...')).toBeTruthy();
-
-    mockMicrosoftResponse = { type: 'dismiss' };
-    rerender(<Onboarding />);
-    await act(async () => {});
+    await fireEvent.press(getByText('Continuar con Microsoft'));
 
     expect(getByText('Continuar con Microsoft')).toBeTruthy();
-    expect(mockFinishAuthentication).toHaveBeenCalled();
+    expect(mockFinishAuthentication).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks a second provider before the loading state is rendered', async () => {
+    const { result } = await renderHook(() => useSocialLogin());
+
+    await act(async () => {
+      result.current.handleMicrosoftPress();
+      result.current.handleGooglePress();
+    });
+
+    expect(mockPromptMicrosoft).toHaveBeenCalledTimes(1);
+    expect(mockPromptGoogle).not.toHaveBeenCalled();
+    expect(mockStartAuthentication).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears loading when the browser fails to open', async () => {
+    mockPromptMicrosoft.mockRejectedValueOnce(new Error('Browser unavailable'));
+    const { getByText, queryByText } = await renderOnboarding();
+
+    await fireEvent.press(getByText('Continuar con Microsoft'));
+
+    expect(getByText('Browser unavailable')).toBeTruthy();
+    expect(queryByText('Cargando...')).toBeNull();
+    expect(mockFinishAuthentication).toHaveBeenCalledTimes(1);
   });
 
   it('googleResponse success with valid code exchanges token and navigates map', async () => {
@@ -191,44 +213,47 @@ describe('Onboarding Screen', () => {
       user: { id: 1, email: 'a@itmexicali.edu.mx', name: 'A' },
     });
 
-    mockGoogleResponse = { type: 'success', params: { code: 'auth-code' } };
+    mockPromptGoogle.mockResolvedValueOnce({
+      type: 'success',
+      params: { code: 'auth-code' },
+    });
 
-    renderOnboarding();
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
-    // Let useEffect fire and exchangeCodeAsync run
-    await act(async () => {});
     expect(exchangeCodeAsync).toHaveBeenCalled();
 
-    // Let loginWithGoogle and router.replace run
-    await act(async () => {});
     expect(loginWithGoogle).toHaveBeenCalledWith('google-id-token');
     expect(router.replace).toHaveBeenCalledWith('/(tabs)/map');
   });
 
   it('googleResponse success without code sets error', async () => {
-    mockGoogleResponse = { type: 'success', params: {} };
+    mockPromptGoogle.mockResolvedValueOnce({ type: 'success', params: {} });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
     expect(getByText('No se pudo obtener el token de Google.')).toBeTruthy();
   });
 
   it('googleResponse success without codeVerifier sets error', async () => {
-    mockGoogleRequest = null;
-    mockGoogleResponse = { type: 'success', params: { code: 'auth-code' } };
+    mockGoogleRequest = {};
+    mockPromptGoogle.mockResolvedValueOnce({
+      type: 'success',
+      params: { code: 'auth-code' },
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
     expect(getByText('No se pudo obtener el token de Google.')).toBeTruthy();
   });
 
   it('googleResponse type error sets error message', async () => {
-    mockGoogleResponse = { type: 'error' };
+    mockPromptGoogle.mockResolvedValueOnce({ type: 'error' });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
     expect(
       getByText('Error al iniciar sesión con Google. Inténtalo de nuevo.'),
@@ -245,38 +270,37 @@ describe('Onboarding Screen', () => {
       user: { id: 2, email: 'b@mexicali.tecnm.mx', name: 'B' },
     });
 
-    mockMicrosoftResponse = {
+    mockPromptMicrosoft.mockResolvedValueOnce({
       type: 'success',
       params: { code: 'ms-auth-code' },
-    };
+    });
 
-    renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
     expect(exchangeCodeAsync).toHaveBeenCalled();
-    await act(async () => {});
 
     expect(loginWithMicrosoft).toHaveBeenCalledWith('ms-id-token');
     expect(router.replace).toHaveBeenCalledWith('/(tabs)/map');
   });
 
   it('microsoftResponse success without code sets error', async () => {
-    mockMicrosoftResponse = { type: 'success', params: {} };
+    mockPromptMicrosoft.mockResolvedValueOnce({ type: 'success', params: {} });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
 
     expect(getByText('No se pudo obtener el token de Microsoft.')).toBeTruthy();
   });
 
   it('microsoftResponse success without codeVerifier sets error', async () => {
-    mockMicrosoftRequest = null;
-    mockMicrosoftResponse = {
+    mockMicrosoftRequest = {};
+    mockPromptMicrosoft.mockResolvedValueOnce({
       type: 'success',
       params: { code: 'ms-auth-code' },
-    };
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
 
     expect(getByText('No se pudo obtener el token de Microsoft.')).toBeTruthy();
   });
@@ -286,13 +310,13 @@ describe('Onboarding Screen', () => {
     (exchangeCodeAsync as jest.Mock).mockRejectedValue(
       new Error('exchange failed'),
     );
-    mockMicrosoftResponse = {
+    mockPromptMicrosoft.mockResolvedValueOnce({
       type: 'success',
       params: { code: 'ms-auth-code' },
-    };
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
 
     expect(
       getByText(
@@ -304,28 +328,37 @@ describe('Onboarding Screen', () => {
 
   it('microsoftResponse success without idToken in exchange result sets error', async () => {
     (exchangeCodeAsync as jest.Mock).mockResolvedValue({ idToken: null });
-    mockMicrosoftResponse = {
+    mockPromptMicrosoft.mockResolvedValueOnce({
       type: 'success',
       params: { code: 'ms-auth-code' },
-    };
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
 
     expect(
       getByText('No se pudo obtener el id_token de Microsoft.'),
     ).toBeTruthy();
   });
 
-  it('microsoftResponse type error sets error message', async () => {
-    mockMicrosoftResponse = { type: 'error' };
+  it('handles a Microsoft error once and clears it on the next attempt', async () => {
+    mockPromptMicrosoft.mockResolvedValueOnce({ type: 'error' });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText, queryByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Microsoft'));
 
     expect(
       getByText('Error al iniciar sesión con Microsoft. Inténtalo de nuevo.'),
     ).toBeTruthy();
+    expect(mockFinishAuthentication).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(getByText('Continuar con Microsoft'));
+
+    expect(mockPromptMicrosoft).toHaveBeenCalledTimes(2);
+    expect(
+      queryByText('Error al iniciar sesión con Microsoft. Inténtalo de nuevo.'),
+    ).toBeNull();
+    expect(getByText('Cargando...')).toBeTruthy();
   });
 
   it('network error in handleLoginResponse shows connection error', async () => {
@@ -335,11 +368,13 @@ describe('Onboarding Screen', () => {
     });
     (loginWithGoogle as jest.Mock).mockRejectedValue(networkError);
 
-    mockGoogleResponse = { type: 'success', params: { code: 'auth-code' } };
+    mockPromptGoogle.mockResolvedValueOnce({
+      type: 'success',
+      params: { code: 'auth-code' },
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
     expect(
       getByText('No se pudo conectar al servidor. Verifica tu conexión.'),
@@ -352,10 +387,13 @@ describe('Onboarding Screen', () => {
       new Error('exchange failed'),
     );
 
-    mockGoogleResponse = { type: 'success', params: { code: 'auth-code' } };
+    mockPromptGoogle.mockResolvedValueOnce({
+      type: 'success',
+      params: { code: 'auth-code' },
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
     expect(getByText('Error al intercambiar el token de Google.')).toBeTruthy();
     errorSpy.mockRestore();
@@ -364,10 +402,13 @@ describe('Onboarding Screen', () => {
   it('googleResponse success without idToken in exchange result sets error', async () => {
     (exchangeCodeAsync as jest.Mock).mockResolvedValue({ idToken: null });
 
-    mockGoogleResponse = { type: 'success', params: { code: 'auth-code' } };
+    mockPromptGoogle.mockResolvedValueOnce({
+      type: 'success',
+      params: { code: 'auth-code' },
+    });
 
-    const { getByText } = renderOnboarding();
-    await act(async () => {});
+    const { getByText } = await renderOnboarding();
+    await fireEvent.press(getByText('Continuar con Google'));
 
     expect(getByText('No se pudo obtener el id_token de Google.')).toBeTruthy();
   });
