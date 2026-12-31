@@ -102,10 +102,10 @@ describe('PreferencesScreen', () => {
   });
 
   it('elimina la cuenta, limpia la sesión y vuelve al inicio', async () => {
-    const { findByText, getByText } = render(<PreferencesScreen />);
+    const { findByText, getByText } = await render(<PreferencesScreen />);
 
     expect(await findByText('Eliminar cuenta')).toBeTruthy();
-    fireEvent.press(getByText('Sí, eliminar cuenta'));
+    await fireEvent.press(getByText('Sí, eliminar cuenta'));
 
     await waitFor(() => {
       expect(mockDeleteMyAccount).toHaveBeenCalledWith(

@@ -19,9 +19,9 @@ jest.mock('react-native-markdown-display', () => {
 });
 
 describe('ChatBubble', () => {
-  it('abre las opciones al mantener presionado un mensaje ajeno', () => {
+  it('abre las opciones al mantener presionado un mensaje ajeno', async () => {
     const onMessageLongPress = jest.fn();
-    const { getByLabelText } = render(
+    const { getByLabelText } = await render(
       <ChatBubble
         sender="assistant"
         senderName="Ana"
@@ -31,13 +31,13 @@ describe('ChatBubble', () => {
     );
 
     const bubble = getByLabelText('Mensaje de Ana: Mensaje de prueba');
-    fireEvent(bubble, 'longPress');
+    await fireEvent(bubble, 'longPress');
 
     expect(onMessageLongPress).toHaveBeenCalledTimes(1);
   });
 
-  it('no convierte los mensajes propios en acciones reportables', () => {
-    const { queryByLabelText, getByText } = render(
+  it('no convierte los mensajes propios en acciones reportables', async () => {
+    const { queryByLabelText, getByText } = await render(
       <ChatBubble sender="user" senderName="Tú" message="Mi mensaje" />,
     );
 
