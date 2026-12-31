@@ -2,7 +2,6 @@ import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { useAuth } from '@/context/AuthContext';
 import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { colors } from '@/constants/theme';
 
 export default function TabsLayout() {
   const { token, user, isLoading } = useAuth();
@@ -15,7 +14,7 @@ export default function TabsLayout() {
 
   return (
     <>
-      <StatusBar style="light" backgroundColor={colors.bluePrimary} />
+      <StatusBar style="light" />
       <Tabs
         screenOptions={{ headerShown: false }}
         tabBar={(props) => <FloatingTabBar {...props} />}

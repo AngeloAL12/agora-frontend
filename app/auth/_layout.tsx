@@ -34,6 +34,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   loaderOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
 });

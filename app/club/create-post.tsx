@@ -103,10 +103,7 @@ export default function CreatePostScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor={colors.backgroundScreen}
-      />
+      <StatusBar barStyle="dark-content" />
       <View style={[styles.headerWrap, { paddingTop: insets.top }]}>
         <View style={styles.headerRow}>
           <Pressable

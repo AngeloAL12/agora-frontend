@@ -120,7 +120,7 @@ export default function ModerationScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.root}>
-      <StatusBar backgroundColor={colors.bluePrimary} style="light" />
+      <StatusBar style="light" />
       <ScreenHeader
         title="Moderación"
         align="center"

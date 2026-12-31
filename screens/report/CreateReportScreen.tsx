@@ -13,6 +13,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -51,7 +52,7 @@ export default function CreateReportScreen() {
   const successBottomSheetRef = useRef<BottomSheetModal>(null);
   const confirmBottomSheetRef = useRef<BottomSheetModal>(null);
   const insets = useSafeAreaInsets();
-  const selectFieldRef = useRef<View>(null);
+  const selectFieldRef = useRef<ViewInstance>(null);
   const { height: windowHeight } = useWindowDimensions();
   const [dropdownPosition, setDropdownPosition] = useState<{
     top?: number;

@@ -500,7 +500,7 @@ export default function ClubDetailScreen() {
         }}
         onEndReachedThreshold={0.45}
         ItemSeparatorComponent={() => <View style={styles.cardGap} />}
-        ListHeaderComponent={ListHeader()}
+        ListHeaderComponent={ListHeader() ?? undefined}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             {activeTab === 'posts'
@@ -513,7 +513,7 @@ export default function ClubDetailScreen() {
             <View style={styles.footerLoader}>
               <ActivityIndicator size="small" color={colors.bluePrimary} />
             </View>
-          ) : null
+          ) : undefined
         }
         refreshControl={
           <RefreshControl
