@@ -63,7 +63,6 @@
         "backgroundImage": "./assets/images/appicon/android-background.png",
         "monochromeImage": "./assets/images/appicon/android-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -76,7 +75,6 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withFmtXcode264Fix",
       [
         "expo-splash-screen",
         {
@@ -97,8 +95,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#1E488F",
-          "iosDisplayInForeground": true
+          "color": "#1E488F"
         }
       ],
       [
@@ -124,7 +121,6 @@
         }
       ]
     ],
-    "newArchEnabled": false,
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
