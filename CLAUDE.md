@@ -29,7 +29,7 @@ npm test -- __tests__/app/index.test.tsx
 
 **Technology Stack:**
 
-- **Framework:** Expo 54 + React Native 0.81 with React 19
+- **Framework:** Expo 58 + React Native 0.88 with React 19.3
 - **Routing:** Expo Router (file-based routing in `app/` directory)
 - **Language:** TypeScript (strict mode)
 - **Testing:** Jest + Testing Library React Native
