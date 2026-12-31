@@ -62,7 +62,7 @@ export function UserComplaintsScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.mainContainer}>
-      <StatusBar backgroundColor={colors.bluePrimary} style="light" />
+      <StatusBar style="light" />
 
       <ScreenHeader
         title="Reporte de mejoras"

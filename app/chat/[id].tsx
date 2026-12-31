@@ -10,6 +10,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   View,
@@ -63,7 +64,7 @@ export default function ClubChatScreen() {
     hideReportedMessage,
   } = useClubChat(resolvedId);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [chatInputHeight, setChatInputHeight] = useState(58);
@@ -271,7 +272,7 @@ export default function ClubChatScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right']}>
-      <StatusBar backgroundColor={colors.bluePrimary} style="light" />
+      <StatusBar style="light" />
 
       <ScreenHeader
         title={chatName}

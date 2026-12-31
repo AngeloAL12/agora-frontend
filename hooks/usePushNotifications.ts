@@ -42,6 +42,7 @@ async function configureAndroidChannel(): Promise<void> {
 
   await Notifications.setNotificationChannelAsync('default', {
     name: 'default',
+    // eslint-disable-next-line import/namespace
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#FF231F7C',
@@ -148,7 +149,7 @@ export function usePushNotifications(enabled = true): PushNotificationsState {
 
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       const returningToForeground =
-        appState.current.match(/inactive|background/) &&
+        appState.current?.match(/inactive|background/) &&
         nextAppState === 'active';
 
       if (returningToForeground) {

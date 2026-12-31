@@ -23,6 +23,7 @@ export default function Onboarding() {
     handleGooglePress,
     handleMicrosoftPress,
     googleReady,
+    microsoftReady,
   } = useSocialLogin();
 
   return (
@@ -74,7 +75,7 @@ export default function Onboarding() {
               pressed && { opacity: 0.8 },
             ]}
             onPress={handleMicrosoftPress}
-            disabled={loadingProvider !== null}
+            disabled={!microsoftReady || loadingProvider !== null}
           >
             <ExpoImage
               source={require('@/assets/icons/microsoft_logo.svg')}

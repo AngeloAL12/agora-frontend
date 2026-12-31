@@ -100,17 +100,11 @@ export default function CustomLoadingScreen({
     finalStatusBarStyle = 'light';
   }
 
-  const statusBarBgColor =
-    backgroundColor !== undefined ? backgroundColor : colors.backgroundScreen;
-
   return (
     <View
       style={[styles.container, backgroundColor ? { backgroundColor } : null]}
     >
-      <StatusBar
-        style={finalStatusBarStyle}
-        backgroundColor={statusBarBgColor}
-      />
+      <StatusBar style={finalStatusBarStyle} />
       <View style={styles.animationContainer}>
         <ExpoImage
           source={loadingFrames[frameIndex]}

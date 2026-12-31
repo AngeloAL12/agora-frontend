@@ -23,53 +23,53 @@ jest.mock('@/components/AppBottomSheet', () => {
 });
 
 describe('ConfirmSubmitSheet Component', () => {
-  it('debe mostrar el estado de carga (Enviando...) correctamente', () => {
+  it('debe mostrar el estado de carga (Enviando...) correctamente', async () => {
     const mockOnConfirm = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmSubmitSheet isLoading={true} onConfirm={mockOnConfirm} />,
     );
 
     expect(getByText('Enviando...')).toBeTruthy();
   });
 
-  it('debe mostrar el texto normal (Enviar) cuando no está cargando', () => {
+  it('debe mostrar el texto normal (Enviar) cuando no está cargando', async () => {
     const mockOnConfirm = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmSubmitSheet isLoading={false} onConfirm={mockOnConfirm} />,
     );
 
     expect(getByText('Enviar')).toBeTruthy();
   });
 
-  it('debe llamar onConfirm al presionar Enviar', () => {
+  it('debe llamar onConfirm al presionar Enviar', async () => {
     const mockOnConfirm = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmSubmitSheet isLoading={false} onConfirm={mockOnConfirm} />,
     );
 
-    fireEvent.press(getByText('Enviar'));
+    await fireEvent.press(getByText('Enviar'));
 
     expect(mockOnConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('no debe llamar onConfirm al presionar Cancelar', () => {
+  it('no debe llamar onConfirm al presionar Cancelar', async () => {
     const mockOnConfirm = jest.fn();
 
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmSubmitSheet isLoading={false} onConfirm={mockOnConfirm} />,
     );
 
-    fireEvent.press(getByText('Cancelar'));
+    await fireEvent.press(getByText('Cancelar'));
 
     expect(mockOnConfirm).not.toHaveBeenCalled();
   });
 
-  it('debe mostrar el mensaje de sugerencia cuando isSuggestion es true', () => {
+  it('debe mostrar el mensaje de sugerencia cuando isSuggestion es true', async () => {
     const mockOnConfirm = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmSubmitSheet
         isLoading={false}
         onConfirm={mockOnConfirm}
@@ -84,9 +84,9 @@ describe('ConfirmSubmitSheet Component', () => {
     ).toBeTruthy();
   });
 
-  it('debe mostrar el mensaje de reporte cuando isSuggestion es false o undefined', () => {
+  it('debe mostrar el mensaje de reporte cuando isSuggestion es false o undefined', async () => {
     const mockOnConfirm = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmSubmitSheet
         isLoading={false}
         onConfirm={mockOnConfirm}

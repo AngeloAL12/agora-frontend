@@ -42,7 +42,7 @@ describe('useNotifications', () => {
       offset: 0,
     });
 
-    const { result } = renderHook(() => useNotifications('test-token'));
+    const { result } = await renderHook(() => useNotifications('test-token'));
 
     await waitFor(() => {
       expect(result.current.notifications).toEqual(MOCK_ITEMS);
@@ -57,7 +57,7 @@ describe('useNotifications', () => {
   });
 
   it('does not fetch when token is null', async () => {
-    const { result } = renderHook(() => useNotifications(null));
+    const { result } = await renderHook(() => useNotifications(null));
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false);
@@ -75,7 +75,7 @@ describe('useNotifications', () => {
       }),
     );
 
-    const { result } = renderHook(() => useNotifications('test-token'));
+    const { result } = await renderHook(() => useNotifications('test-token'));
 
     expect(result.current.loading).toBe(true);
 
@@ -96,7 +96,7 @@ describe('useNotifications', () => {
       })
       .mockResolvedValueOnce({ items: [], total: 0, limit: 20, offset: 0 });
 
-    const { result } = renderHook(() => useNotifications('test-token'));
+    const { result } = await renderHook(() => useNotifications('test-token'));
 
     await waitFor(() => {
       expect(result.current.notifications).toEqual(MOCK_ITEMS);
@@ -116,7 +116,7 @@ describe('useNotifications', () => {
   it('sets error on fetch failure', async () => {
     mockGetNotifications.mockRejectedValueOnce(new Error('Network error'));
 
-    const { result } = renderHook(() => useNotifications('test-token'));
+    const { result } = await renderHook(() => useNotifications('test-token'));
 
     await waitFor(() => {
       expect(result.current.error).toBe('Network error');
@@ -133,7 +133,7 @@ describe('useNotifications', () => {
       offset: 0,
     });
 
-    renderHook(() => useNotifications('test-token', 'REPORTS', 3));
+    await renderHook(() => useNotifications('test-token', 'REPORTS', 3));
 
     await waitFor(() => {
       expect(mockGetNotifications).toHaveBeenCalledWith('test-token', {

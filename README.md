@@ -4,9 +4,9 @@ Aplicacion frontend de Agora construida con Expo + React Native + Expo Router.
 
 ## Stack
 
-- Expo SDK 54
-- React 19
-- React Native 0.81
+- Expo SDK 58
+- React 19.3
+- React Native 0.88
 - TypeScript (modo estricto)
 - Expo Router (enrutamiento por archivos)
 - Jest + Testing Library React Native
@@ -15,7 +15,7 @@ Aplicacion frontend de Agora construida con Expo + React Native + Expo Router.
 
 ## Requisitos
 
-- Node.js 20 o superior recomendado
+- Node.js 22.13+ (rama 22), 24.3+ (rama 24) o 26+
 - npm 10 o superior
 - Xcode (para iOS Simulator en macOS)
 - Android Studio (para Android Emulator)

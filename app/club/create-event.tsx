@@ -1,5 +1,5 @@
+import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { Image as ExpoImage } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
@@ -24,8 +24,12 @@ import { useAuth } from '@/context/AuthContext';
 import { createClubEvent } from '@/services/clubService';
 
 type PickerTarget = 'start' | 'end';
-type PickerMode = 'date' | 'time';
-type PickerState = { target: PickerTarget; mode: PickerMode } | null;
+type PickerState = {
+  target: PickerTarget;
+  mode: 'date' | 'time';
+  value: Date;
+  minimumDate: Date;
+};
 
 function formatDate(date: Date): string {
   return date.toLocaleString('es', {
@@ -52,48 +56,35 @@ export default function CreateEventScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const [picker, setPicker] = useState<PickerState>(null);
-  const pendingDateRef = useRef<Date | null>(null);
+  const [picker, setPicker] = useState<PickerState | null>(null);
 
   function openPicker(target: PickerTarget) {
     Keyboard.dismiss();
-    pendingDateRef.current = null;
-    setPicker({ target, mode: 'date' });
+    const now = new Date();
+    const minimumDate = target === 'end' && startDate ? startDate : now;
+    const currentDate = target === 'start' ? startDate : endDate;
+    const value =
+      currentDate && currentDate >= minimumDate ? currentDate : minimumDate;
+    setPicker({ target, mode: 'date', value, minimumDate });
   }
 
-  function handlePickerChange(_: unknown, selected?: Date) {
-    if (!picker || !selected) return;
-    pendingDateRef.current = selected;
-  }
-
-  function confirmPicker() {
-    if (!picker || !pendingDateRef.current) return;
-
+  function confirmPicker(value: Date) {
+    if (!picker) return;
     if (picker.mode === 'date') {
-      if (Platform.OS === 'ios') {
-        setPicker({ target: picker.target, mode: 'time' });
-      } else {
-        setPicker({ target: picker.target, mode: 'time' });
-      }
-    } else {
-      const base = pendingDateRef.current;
-      finalizeDateTime(picker.target, base);
-      setPicker(null);
-      pendingDateRef.current = null;
+      setPicker({ ...picker, mode: 'time', value, minimumDate: new Date() });
+      return;
     }
+
+    if (picker.target === 'start') {
+      setStartDate(value);
+    } else {
+      setEndDate(value);
+    }
+    setPicker(null);
   }
 
   function cancelPicker() {
     setPicker(null);
-    pendingDateRef.current = null;
-  }
-
-  function finalizeDateTime(target: PickerTarget, date: Date) {
-    if (target === 'start') {
-      setStartDate(date);
-    } else {
-      setEndDate(date);
-    }
   }
 
   function validate(): boolean {
@@ -128,16 +119,6 @@ export default function CreateEventScreen() {
       setSubmitting(false);
     }
   }
-
-  const pickerValue =
-    picker?.mode === 'date'
-      ? ((picker.target === 'start' ? startDate : endDate) ?? new Date())
-      : (pendingDateRef.current ?? new Date());
-
-  const pickerMin =
-    picker?.target === 'end' && picker.mode === 'date' && startDate
-      ? startDate
-      : new Date();
 
   return (
     <View style={styles.root}>
@@ -280,16 +261,17 @@ export default function CreateEventScreen() {
       </KeyboardAvoidingView>
 
       {picker && Platform.OS === 'ios' && (
-        <Modal transparent animationType="fade">
+        <Modal transparent animationType="fade" onRequestClose={cancelPicker}>
           <View style={styles.pickerOverlay}>
             <View style={styles.pickerContainer}>
               <DateTimePicker
-                value={pickerValue}
+                key={picker.mode}
+                value={picker.value}
                 mode={picker.mode}
                 display="spinner"
-                minimumDate={pickerMin}
-                onChange={handlePickerChange}
-                textColor={colors.gray950}
+                minimumDate={picker.minimumDate}
+                onValueChange={(_, value) => setPicker({ ...picker, value })}
+                themeVariant="light"
               />
               <View style={styles.pickerActions}>
                 <TouchableOpacity
@@ -300,7 +282,7 @@ export default function CreateEventScreen() {
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.pickerBtn, styles.pickerBtnConfirm]}
-                  onPress={confirmPicker}
+                  onPress={() => confirmPicker(picker.value)}
                 >
                   <Text
                     style={[styles.pickerBtnText, styles.pickerBtnTextConfirm]}
@@ -314,13 +296,15 @@ export default function CreateEventScreen() {
         </Modal>
       )}
 
-      {picker && Platform.OS !== 'ios' && (
+      {picker && Platform.OS === 'android' && (
         <DateTimePicker
-          value={pickerValue}
+          key={picker.mode}
+          value={picker.value}
           mode={picker.mode}
-          display="default"
-          minimumDate={pickerMin}
-          onChange={handlePickerChange}
+          presentation="dialog"
+          minimumDate={picker.minimumDate}
+          onValueChange={(_, value) => confirmPicker(value)}
+          onDismiss={cancelPicker}
         />
       )}
 

@@ -33,6 +33,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from 'react-native';
 import {
   SafeAreaView,
@@ -88,7 +89,7 @@ export default function EditInfoScreen() {
   const { token, user, updateUser } = useAuth();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  const selectFieldRef = useRef<View>(null);
+  const selectFieldRef = useRef<ViewInstance>(null);
   const [fullName, setFullName] = useState(user?.name || '');
   const [selectedCareerId, setSelectedCareerId] = useState<number | null>(
     user?.id_career ?? null,
@@ -349,10 +350,7 @@ export default function EditInfoScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ headerShown: false }} />
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor={theme.palette.surface}
-      />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Pressable

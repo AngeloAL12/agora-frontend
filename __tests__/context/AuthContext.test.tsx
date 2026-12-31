@@ -21,13 +21,19 @@ describe('AuthContext', () => {
   });
 
   it('starts with isLoading true then resolves to no auth when storage is empty', async () => {
+    let resolveStoredToken!: (token: null) => void;
     mockGetItemAsync.mockResolvedValue(null);
+    mockGetItemAsync.mockReturnValueOnce(
+      new Promise<null>((resolve) => {
+        resolveStoredToken = resolve;
+      }),
+    );
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     expect(result.current.isLoading).toBe(true);
 
-    await act(async () => {});
+    await act(() => resolveStoredToken(null));
 
     expect(result.current.isLoading).toBe(false);
     expect(result.current.token).toBeNull();
@@ -46,7 +52,7 @@ describe('AuthContext', () => {
       .mockResolvedValueOnce('stored-refresh')
       .mockResolvedValueOnce(JSON.stringify(fakeUser));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {});
 
@@ -60,7 +66,7 @@ describe('AuthContext', () => {
     mockGetItemAsync.mockResolvedValue(null);
     mockSetItemAsync.mockResolvedValue(undefined);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     const loginResponse = {
@@ -108,7 +114,7 @@ describe('AuthContext', () => {
       );
     mockSetItemAsync.mockResolvedValue(undefined);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
 
     const loginResponse = {
       access_token: 'fresh-jwt',
@@ -145,7 +151,7 @@ describe('AuthContext', () => {
       .mockResolvedValueOnce(JSON.stringify(fakeUser));
     mockDeleteItemAsync.mockResolvedValue(undefined);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     expect(result.current.token).toBe('jwt');
@@ -170,7 +176,7 @@ describe('AuthContext', () => {
       .mockResolvedValueOnce(JSON.stringify(fakeUser));
     mockDeleteItemAsync.mockRejectedValue(new Error('SecureStore unavailable'));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     await act(async () => {
@@ -186,7 +192,7 @@ describe('AuthContext', () => {
   it('handles SecureStore error gracefully and sets no auth', async () => {
     mockGetItemAsync.mockRejectedValue(new Error('SecureStore unavailable'));
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
     expect(result.current.isLoading).toBe(false);
@@ -197,27 +203,27 @@ describe('AuthContext', () => {
   it('tracks authentication flow state', async () => {
     mockGetItemAsync.mockResolvedValue(null);
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
     await act(async () => {});
 
-    act(() => {
+    await act(() => {
       result.current.startAuthentication();
     });
 
     expect(result.current.isAuthenticating).toBe(true);
 
-    act(() => {
+    await act(() => {
       result.current.finishAuthentication();
     });
 
     expect(result.current.isAuthenticating).toBe(false);
   });
 
-  it('throws when useAuth is used outside AuthProvider', () => {
+  it('throws when useAuth is used outside AuthProvider', async () => {
     const consoleSpy = jest
       .spyOn(console, 'error')
       .mockImplementation(() => {});
-    expect(() => renderHook(() => useAuth())).toThrow(
+    await expect(renderHook(() => useAuth())).rejects.toThrow(
       'useAuth must be used within AuthProvider',
     );
     consoleSpy.mockRestore();

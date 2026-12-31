@@ -1,9 +1,8 @@
 import ImageViewer from '@/components/ImageViewer';
 import { CacheService } from '@/services/cacheService';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
 import { Image as ExpoImage } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useMemo, useState } from 'react';
 import {

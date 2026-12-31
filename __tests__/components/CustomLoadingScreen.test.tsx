@@ -23,8 +23,8 @@ describe('CustomLoadingScreen Component', () => {
     jest.useRealTimers();
   });
 
-  it('renders correctly with message and subtitle', () => {
-    const { getByText } = render(
+  it('renders correctly with message and subtitle', async () => {
+    const { getByText } = await render(
       <CustomLoadingScreen
         message="Iniciando sesión..."
         subtitle="Estamos validando tu cuenta institucional."
@@ -37,8 +37,8 @@ describe('CustomLoadingScreen Component', () => {
     ).toBeTruthy();
   });
 
-  it('renders correctly with custom background and text colors', () => {
-    const { getByText } = render(
+  it('renders correctly with custom background and text colors', async () => {
+    const { getByText } = await render(
       <CustomLoadingScreen
         message="Custom Message"
         backgroundColor="#000000"
@@ -48,20 +48,20 @@ describe('CustomLoadingScreen Component', () => {
     expect(getByText('Custom Message')).toBeTruthy();
   });
 
-  it('renders correctly without message and subtitle', () => {
-    const { queryByText } = render(<CustomLoadingScreen />);
+  it('renders correctly without message and subtitle', async () => {
+    const { queryByText } = await render(<CustomLoadingScreen />);
     expect(queryByText('Iniciando sesión...')).toBeNull();
   });
 
-  it('cycles animation frames on interval', () => {
-    render(<CustomLoadingScreen />);
+  it('cycles animation frames on interval', async () => {
+    await render(<CustomLoadingScreen />);
 
     // Fast-forward time to trigger interval
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(42);
     });
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(42);
     });
 
@@ -69,19 +69,19 @@ describe('CustomLoadingScreen Component', () => {
     expect(true).toBe(true);
   });
 
-  it('renders StatusBar with dark style by default', () => {
-    const { getByTestId } = render(<CustomLoadingScreen />);
+  it('renders StatusBar with dark style by default', async () => {
+    const { getByTestId } = await render(<CustomLoadingScreen />);
     const statusBar = getByTestId('mock-status-bar');
     expect(statusBar.props.style).toBe('dark');
   });
 
-  it('renders StatusBar with light style when dark background or white text color is provided', () => {
-    const { getByTestId, rerender } = render(
+  it('renders StatusBar with light style when dark background or white text color is provided', async () => {
+    const { getByTestId, rerender } = await render(
       <CustomLoadingScreen backgroundColor="#000000" />,
     );
     expect(getByTestId('mock-status-bar').props.style).toBe('light');
 
-    rerender(<CustomLoadingScreen textColor="#FFFFFF" />);
+    await rerender(<CustomLoadingScreen textColor="#FFFFFF" />);
     expect(getByTestId('mock-status-bar').props.style).toBe('light');
   });
 });

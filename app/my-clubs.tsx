@@ -52,7 +52,7 @@ export default function MyClubsScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.mainContainer}>
-      <StatusBar backgroundColor={colors.white} style="dark" />
+      <StatusBar style="dark" />
 
       <ScreenHeader
         title="Mis clubes"

@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Image as ExpoImage, type ImageSource } from 'expo-image';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -34,7 +34,8 @@ export const FLOATING_TAB_BAR_BOTTOM_OFFSET = 8;
 
 export function FloatingTabBar({
   state,
-  navigation,
+  emitter,
+  navigateToTab,
   descriptors,
   insets,
 }: BottomTabBarProps) {
@@ -112,12 +113,12 @@ export function FloatingTabBar({
 
           const onPress = () => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
-            if (!event.defaultPrevented) navigation.navigate(route.name);
+            if (!isActive && !event.defaultPrevented) navigateToTab(route.key);
           };
 
           return (
