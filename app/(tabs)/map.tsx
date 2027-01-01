@@ -1,6 +1,12 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Keyboard,
   Pressable,
@@ -16,7 +22,9 @@ import AppBottomSheet from '@/components/AppBottomSheet';
 import BuildingInfoSheet from '@/components/map/BuildingInfoSheet';
 import MapOverlay from '@/components/map/MapOverlay';
 import { NotificationsModal } from '@/components/NotificationsModal';
-import RoutePanel from '@/components/map/RoutePanel';
+import RouteSheet, {
+  type RouteNavigationInfo,
+} from '@/components/map/RouteSheet';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchInput } from '@/components/SearchInput';
 import ZoomableMap, { ZoomableMapRef } from '@/components/map/ZoomableMap';
@@ -29,6 +37,7 @@ import {
 import { colors, typography } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useNotificationsContext } from '@/context/NotificationsContext';
+import { useKeepScreenOn } from '@/hooks/useKeepScreenOn';
 import { useUserLocation } from '@/hooks/useUserLocation';
 import { getBuildingDetail } from '@/services/mapService';
 import type {
@@ -37,8 +46,20 @@ import type {
   BuildingDetailResponse,
   MapPosition,
 } from '@/types/map';
-import { distanceInMeters } from '@/utils/coordinateTransform';
-import { findPath } from '@/utils/pathfinding';
+import {
+  distanceInMeters,
+  pathLengthInMeters,
+} from '@/utils/coordinateTransform';
+import { formatRouteSummary } from '@/utils/formatRouteSummary';
+import { findPath, findPathFromPosition } from '@/utils/pathfinding';
+import {
+  advanceNavigation,
+  formatInstruction,
+  getGuidance,
+  getRemainingPath,
+  type NavigationRoute,
+  startNavigation,
+} from '@/utils/routeNavigation';
 
 // ── SVG icon strings ────────────────────────────────────────────────────────
 const ZOOM_IN_ICON = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 8H0V6H6V0H8V6H14V8H8V14H6V8Z" fill="currentColor"/></svg>`;
@@ -54,6 +75,15 @@ const CHIPS: { key: ChipKey; label: string; icon: string }[] = [
   { key: 'edificio', label: 'Edificios', icon: BUILDINGS_ICON },
   { key: 'laboratorio', label: 'Laboratorios', icon: LABS_ICON },
 ];
+
+// Screen areas covered while a route is shown, used to fit it in the free space
+const HEADER_HEIGHT = 68;
+const CHIPS_HEIGHT = 48;
+const ROUTE_SHEET_HEIGHT = 272;
+const NAVIGATION_SHEET_HEIGHT = 190;
+
+// Close enough to read the map, far enough to see the next corner
+const NAVIGATION_SCALE = 1.5;
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
@@ -75,6 +105,7 @@ export default function MapScreen() {
   const sheetRef = useRef<BottomSheetModal>(null);
 
   // Route
+  const routeSheetRef = useRef<BottomSheetModal>(null);
   const [routeMode, setRouteMode] = useState(false);
   const [routeOrigin, setRouteOrigin] = useState<BuildingData | null>(null);
   const [routeDestination, setRouteDestination] = useState<BuildingData | null>(
@@ -115,13 +146,28 @@ export default function MapScreen() {
 
   // ── Route computation ──────────────────────────────────────────────────────
   const routePoints = useMemo((): MapPosition[] | null => {
-    if (!routeOrigin || !routeDestination) return null;
+    if (!routeDestination) return null;
 
-    const originNode = ROUTE_NODES.find((n) => n.buildingId === routeOrigin.id);
     const destNode = ROUTE_NODES.find(
       (n) => n.buildingId === routeDestination.id,
     );
-    if (!originNode || !destNode) return null;
+    if (!destNode) return null;
+
+    // No origin building means the route starts at the user's location.
+    if (!routeOrigin) {
+      if (!isOnCampus || !pixelPosition) return null;
+      return (
+        findPathFromPosition(
+          ROUTE_NODES,
+          ROUTE_EDGES,
+          pixelPosition,
+          destNode.id,
+        )?.path ?? null
+      );
+    }
+
+    const originNode = ROUTE_NODES.find((n) => n.buildingId === routeOrigin.id);
+    if (!originNode) return null;
 
     const result = findPath(
       ROUTE_NODES,
@@ -130,7 +176,106 @@ export default function MapScreen() {
       destNode.id,
     );
     return result?.path ?? null;
-  }, [routeOrigin, routeDestination]);
+  }, [routeOrigin, routeDestination, isOnCampus, pixelPosition]);
+
+  const routeSummary = useMemo(() => {
+    const meters = routePoints && pathLengthInMeters(routePoints);
+    return meters === null ? null : formatRouteSummary(meters);
+  }, [routePoints]);
+
+  // ── Navigation: following the route while walking it ───────────────────────
+  const [navigation, setNavigation] = useState<NavigationRoute | null>(null);
+  const [trackedPosition, setTrackedPosition] = useState<MapPosition | null>(
+    null,
+  );
+  // The map keeps the user centered until they move it
+  const [following, setFollowing] = useState(true);
+
+  const guidance = useMemo(
+    () => navigation && getGuidance(navigation),
+    [navigation],
+  );
+  const arrived = guidance?.arrived ?? false;
+
+  // Advance with each new location. After arriving, later readings are ignored
+  // so GPS error does not bring the instructions back.
+  if (
+    navigation &&
+    !arrived &&
+    pixelPosition &&
+    pixelPosition !== trackedPosition
+  ) {
+    setTrackedPosition(pixelPosition);
+    const next =
+      advanceNavigation(navigation, pixelPosition) ??
+      (routePoints && startNavigation(routePoints));
+    if (next) setNavigation(next);
+  }
+
+  const visibleRoute = useMemo(() => {
+    if (arrived) return null;
+    return navigation ? getRemainingPath(navigation) : routePoints;
+  }, [arrived, navigation, routePoints]);
+
+  const navigationInfo = useMemo((): RouteNavigationInfo | null => {
+    if (!guidance || !routeDestination) return null;
+    const remaining = formatRouteSummary(guidance.remainingMeters);
+    if (!pixelPosition && !guidance.arrived) {
+      return {
+        instruction: 'Buscando tu ubicación…',
+        icon: 'locate',
+        remaining,
+        arrived: false,
+      };
+    }
+    const turnIcon =
+      guidance.nextTurn?.direction === 'left' ? 'arrow-back' : 'arrow-forward';
+    return {
+      instruction: formatInstruction(guidance, routeDestination.label),
+      icon: guidance.arrived
+        ? 'flag'
+        : guidance.nextTurn
+          ? turnIcon
+          : 'arrow-up',
+      remaining,
+      arrived: guidance.arrived,
+    };
+  }, [guidance, routeDestination, pixelPosition]);
+
+  const navigating = navigation !== null;
+  useKeepScreenOn(navigating && !arrived, 'route-navigation');
+  useEffect(() => {
+    if (!navigating || !following || !pixelPosition) return;
+    mapRef.current?.fitPoints(
+      [pixelPosition],
+      {
+        top: insets.top + HEADER_HEIGHT,
+        bottom: NAVIGATION_SHEET_HEIGHT,
+      },
+      NAVIGATION_SCALE,
+    );
+  }, [navigating, following, pixelPosition, insets.top]);
+
+  useEffect(() => {
+    if (arrived) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }, [arrived]);
+
+  // Bring the whole route into view when it changes, but not every time the
+  // user moves, so it does not fight with panning the map.
+  const latestRoutePoints = useRef(routePoints);
+  useEffect(() => {
+    latestRoutePoints.current = routePoints;
+  }, [routePoints]);
+  const hasRoute = routePoints !== null;
+  useEffect(() => {
+    if (navigating || !hasRoute || !latestRoutePoints.current) return;
+    mapRef.current?.fitPoints(latestRoutePoints.current, {
+      top: insets.top + HEADER_HEIGHT + CHIPS_HEIGHT,
+      bottom: ROUTE_SHEET_HEIGHT,
+    });
+  }, [navigating, hasRoute, routeOrigin, routeDestination, insets.top]);
 
   // Distance to selected building (only when on campus)
   const distanceText = useMemo(() => {
@@ -193,20 +338,36 @@ export default function MapScreen() {
   const handleRouteFromSheet = useCallback(() => {
     const building = BUILDINGS.find((b) => b.id === selectedBuildingId);
     if (building) {
+      setNavigation(null);
       setRouteDestination(building);
       setRouteMode(true);
+      routeSheetRef.current?.present();
     }
     sheetRef.current?.dismiss();
   }, [selectedBuildingId]);
 
+  const handleStartNavigation = useCallback(() => {
+    const route = routePoints && startNavigation(routePoints);
+    if (!route) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setTrackedPosition(pixelPosition);
+    setFollowing(true);
+    setNavigation(route);
+  }, [routePoints, pixelPosition]);
+
+  const handleStopNavigation = useCallback(() => setNavigation(null), []);
+
+  const handleMapMove = useCallback(() => setFollowing(false), []);
+
   const handleRouteClear = useCallback(() => {
+    setNavigation(null);
     setRouteOrigin(null);
     setRouteDestination(null);
     setSelectingField(null);
     setRouteSearchQuery('');
   }, []);
 
-  const handleRouteClose = useCallback(() => {
+  const handleRouteDismiss = useCallback(() => {
     setRouteMode(false);
     handleRouteClear();
   }, [handleRouteClear]);
@@ -220,6 +381,12 @@ export default function MapScreen() {
       }
       return null;
     });
+    setRouteSearchQuery('');
+  }, []);
+
+  const handleSelectMyLocation = useCallback(() => {
+    setRouteOrigin(null);
+    setSelectingField(null);
     setRouteSearchQuery('');
   }, []);
 
@@ -239,36 +406,34 @@ export default function MapScreen() {
 
   return (
     <View style={styles.container}>
-      <ZoomableMap ref={mapRef}>
+      <ZoomableMap ref={mapRef} onUserMove={handleMapMove}>
         <MapOverlay
           buildings={filteredBuildings}
           selectedBuildingId={selectedBuildingId}
-          routePoints={routePoints}
+          routePoints={visibleRoute}
           userPosition={isOnCampus ? pixelPosition : null}
           onBuildingPress={handleBuildingPress}
         />
       </ZoomableMap>
 
       {/* Header — search + bell (matches clubs screen layout) */}
-      {!routeMode && (
-        <View style={styles.headerBar}>
-          <ScreenHeader
-            showNotificationBell
-            onNotificationPress={() => setNotificationsVisible(true)}
-            searchInput={
-              <SearchInput
-                placeholder="Buscar edificio o aula..."
-                withShadow={false}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-            }
-          />
-        </View>
-      )}
+      <View style={styles.headerBar}>
+        <ScreenHeader
+          showNotificationBell
+          onNotificationPress={() => setNotificationsVisible(true)}
+          searchInput={
+            <SearchInput
+              placeholder="Buscar edificio o aula..."
+              withShadow={false}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          }
+        />
+      </View>
 
       {/* Search results dropdown */}
-      {!routeMode && searchQuery.trim() !== '' && (
+      {searchQuery.trim() !== '' && (
         <View style={[styles.searchDropdown, { top: insets.top + 68 + 8 }]}>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -301,46 +466,41 @@ export default function MapScreen() {
       )}
 
       {/* Category chips — floating over the map, no background */}
-      {!routeMode && (
-        <View
-          style={[styles.chipsOverlay, { top: insets.top + 68 + 12 }]}
-          pointerEvents="box-none"
+      <View
+        style={[styles.chipsOverlay, { top: insets.top + 68 + 12 }]}
+        pointerEvents="box-none"
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContent}
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsContent}
-          >
-            {CHIPS.map((chip) => {
-              const isActive = selectedCategory === chip.key;
-              return (
-                <Pressable
-                  key={chip.key}
-                  style={[styles.chip, isActive && styles.chipActive]}
-                  onPress={() => setSelectedCategory(chip.key)}
+          {CHIPS.map((chip) => {
+            const isActive = selectedCategory === chip.key;
+            return (
+              <Pressable
+                key={chip.key}
+                style={[styles.chip, isActive && styles.chipActive]}
+                onPress={() => setSelectedCategory(chip.key)}
+              >
+                <SvgXml
+                  xml={chip.icon.replace(
+                    /fill="currentColor"/g,
+                    `fill="${isActive ? colors.gray950 : colors.bluePrimary}"`,
+                  )}
+                  width={14}
+                  height={14}
+                />
+                <Text
+                  style={[styles.chipLabel, isActive && styles.chipLabelActive]}
                 >
-                  <SvgXml
-                    xml={chip.icon.replace(
-                      /fill="currentColor"/g,
-                      `fill="${isActive ? colors.gray950 : colors.bluePrimary}"`,
-                    )}
-                    width={14}
-                    height={14}
-                  />
-                  <Text
-                    style={[
-                      styles.chipLabel,
-                      isActive && styles.chipLabelActive,
-                    ]}
-                  >
-                    {chip.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
+                  {chip.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       <NotificationsModal
         visible={notificationsVisible}
@@ -350,21 +510,50 @@ export default function MapScreen() {
         onNotificationPress={markRead}
       />
 
-      {/* Route panel */}
-      {routeMode && (
-        <View style={[styles.routePanelWrapper, { paddingTop: insets.top }]}>
-          <RoutePanel
-            visible
-            originLabel={routeOrigin?.label ?? null}
-            destinationLabel={routeDestination?.label ?? null}
-            selectingField={selectingField}
-            searchQuery={routeSearchQuery}
-            onSearchChange={setRouteSearchQuery}
-            onSelectField={setSelectingField}
-            onSelectBuilding={handleSelectBuilding}
-            onClear={handleRouteClear}
-            onClose={handleRouteClose}
-          />
+      <RouteSheet
+        ref={routeSheetRef}
+        originLabel={routeOrigin?.label ?? null}
+        destinationLabel={routeDestination?.label ?? null}
+        routeSummary={routeSummary}
+        selectingField={selectingField}
+        locationAvailable={isOnCampus && pixelPosition !== null}
+        navigation={navigationInfo}
+        canStart={routeOrigin === null && routePoints !== null}
+        searchQuery={routeSearchQuery}
+        onSearchChange={setRouteSearchQuery}
+        onSelectField={setSelectingField}
+        onSelectBuilding={handleSelectBuilding}
+        onSelectMyLocation={handleSelectMyLocation}
+        onClear={handleRouteClear}
+        onStart={handleStartNavigation}
+        onStop={handleStopNavigation}
+        onClose={() => routeSheetRef.current?.dismiss()}
+        onDismiss={handleRouteDismiss}
+      />
+
+      {/* Back to following the user after moving the map */}
+      {navigating && !following && (
+        <View
+          style={[
+            styles.floatingButtons,
+            { bottom: NAVIGATION_SHEET_HEIGHT + 16 },
+          ]}
+        >
+          <Pressable
+            style={[styles.fab, styles.fabActive]}
+            onPress={() => setFollowing(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Seguir mi ubicación"
+          >
+            <SvgXml
+              xml={LOCATION_ICON.replace(
+                /fill="currentColor"/g,
+                `fill="${colors.white}"`,
+              )}
+              width={22}
+              height={22}
+            />
+          </Pressable>
         </View>
       )}
 
@@ -503,13 +692,6 @@ const styles = StyleSheet.create({
   },
   chipLabelActive: {
     color: colors.gray950,
-  },
-  routePanelWrapper: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 100,
   },
   floatingButtons: {
     position: 'absolute',
