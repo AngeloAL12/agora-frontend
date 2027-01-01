@@ -22,6 +22,15 @@ interface AppBottomSheetProps {
   contentStyle?: ViewStyle;
   enableDynamicSizing?: boolean;
   snapPoints?: (string | number)[];
+  index?: number;
+  // Without backdrop, the screen behind stays visible and interactive.
+  withBackdrop?: boolean;
+  enablePanDownToClose?: boolean;
+  enableContentPanningGesture?: boolean;
+  // 'push' opens over the current sheet instead of minimizing it.
+  stackBehavior?: 'push' | 'switch' | 'replace';
+  // Space the sheet never covers at the top, even with the keyboard open.
+  topInset?: number;
 }
 
 interface InnerContentProps {
@@ -85,6 +94,12 @@ const AppBottomSheet = React.forwardRef<BottomSheetModal, AppBottomSheetProps>(
       contentStyle,
       enableDynamicSizing = true,
       snapPoints,
+      index,
+      withBackdrop = true,
+      enablePanDownToClose = true,
+      enableContentPanningGesture = true,
+      stackBehavior,
+      topInset,
     },
     ref,
   ) => {
@@ -117,10 +132,15 @@ const AppBottomSheet = React.forwardRef<BottomSheetModal, AppBottomSheetProps>(
         ref={ref}
         enableDynamicSizing={enableDynamicSizing}
         snapPoints={snapPoints}
+        index={index}
+        enablePanDownToClose={enablePanDownToClose}
+        enableContentPanningGesture={enableContentPanningGesture}
+        stackBehavior={stackBehavior}
+        topInset={topInset}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"
         android_keyboardInputMode="adjustResize"
-        backdropComponent={renderBackdrop}
+        backdropComponent={withBackdrop ? renderBackdrop : undefined}
         onDismiss={onDismiss}
         onAnimate={(fromIndex, toIndex) => {
           if (fromIndex === -1 && toIndex >= 0) Keyboard.dismiss();
