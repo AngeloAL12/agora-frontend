@@ -39,6 +39,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { toUploadPart } from '@/utils/uploadPart';
 
 const extractStudentId = (email: string): string => {
   const atIndex = email.indexOf('@');
@@ -282,11 +283,14 @@ export default function EditInfoScreen() {
         const ext = filename.includes('.')
           ? filename.split('.').pop() || 'jpg'
           : 'jpg';
-        form.append('photo', {
-          uri: avatarUri,
-          name: filename,
-          type: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
-        } as unknown as Blob);
+        form.append(
+          'photo',
+          toUploadPart({
+            uri: avatarUri,
+            name: filename,
+            type: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
+          }),
+        );
       }
 
       await apiRequest<UserProfileResponse>({

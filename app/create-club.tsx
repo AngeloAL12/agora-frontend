@@ -26,6 +26,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { toUploadPart } from '@/utils/uploadPart';
 
 const appendImage = (
   fd: FormData,
@@ -33,11 +34,14 @@ const appendImage = (
   asset: ImagePicker.ImagePickerAsset,
   fallbackName: string,
 ) =>
-  fd.append(field, {
-    uri: asset.uri,
-    name: asset.fileName || fallbackName,
-    type: asset.mimeType || 'image/jpeg',
-  } as unknown as Blob);
+  fd.append(
+    field,
+    toUploadPart({
+      uri: asset.uri,
+      name: asset.fileName || fallbackName,
+      type: asset.mimeType || 'image/jpeg',
+    }),
+  );
 
 export default function CreateClubFlow() {
   const router = useRouter();

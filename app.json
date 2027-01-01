@@ -112,6 +112,7 @@
           "locationWhenInUsePermission": "Se requiere acceso a tu ubicación para mostrarte en el mapa del campus."
         }
       ],
+      "./plugins/withMinPodDeploymentTarget",
       [
         "expo-build-properties",
         {

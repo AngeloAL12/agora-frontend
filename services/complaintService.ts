@@ -1,4 +1,5 @@
 import { apiRequest } from './api';
+import { toUploadPart } from '@/utils/uploadPart';
 import type { LocalImageFile } from '@/types/report';
 
 export type { LocalImageFile } from '@/types/report';
@@ -44,11 +45,14 @@ export async function createComplaint(payload: CreateComplaintPayload) {
 
     if (payload.images?.length) {
       payload.images.forEach((image, index) => {
-        formData.append('images', {
-          uri: image.uri,
-          type: image.type || 'image/jpeg',
-          name: image.name || `image_${index}.jpg`,
-        } as any);
+        formData.append(
+          'images',
+          toUploadPart({
+            uri: image.uri,
+            type: image.type || 'image/jpeg',
+            name: image.name || `image_${index}.jpg`,
+          }),
+        );
       });
     }
   }
@@ -115,11 +119,14 @@ export async function uploadComplaintEvidence(
 ) {
   const formData = new FormData();
 
-  formData.append('file', {
-    uri: file.uri,
-    type: file.type || 'image/jpeg',
-    name: file.name || 'evidence.jpg',
-  } as any);
+  formData.append(
+    'file',
+    toUploadPart({
+      uri: file.uri,
+      type: file.type || 'image/jpeg',
+      name: file.name || 'evidence.jpg',
+    }),
+  );
 
   return apiRequest({
     method: 'POST',
