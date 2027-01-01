@@ -20,7 +20,12 @@ import RoutePanel from '@/components/map/RoutePanel';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { SearchInput } from '@/components/SearchInput';
 import ZoomableMap, { ZoomableMapRef } from '@/components/map/ZoomableMap';
-import { BUILDINGS, ROUTE_EDGES, ROUTE_NODES } from '@/constants/mapData';
+import {
+  BUILDING_GPS,
+  BUILDINGS,
+  ROUTE_EDGES,
+  ROUTE_NODES,
+} from '@/constants/mapData';
 import { colors, typography } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useNotificationsContext } from '@/context/NotificationsContext';
@@ -32,7 +37,7 @@ import type {
   BuildingDetailResponse,
   MapPosition,
 } from '@/types/map';
-import { pixelDistanceToMeters } from '@/utils/coordinateTransform';
+import { distanceInMeters } from '@/utils/coordinateTransform';
 import { findPath } from '@/utils/pathfinding';
 
 // ── SVG icon strings ────────────────────────────────────────────────────────
@@ -81,7 +86,7 @@ export default function MapScreen() {
   const [routeSearchQuery, setRouteSearchQuery] = useState('');
 
   // Location (always active)
-  const { pixelPosition, isOnCampus } = useUserLocation();
+  const { coords, pixelPosition, isOnCampus } = useUserLocation();
   const errorSheetRef = useRef<BottomSheetModal>(null);
 
   // Map ref for zoom controls
@@ -129,14 +134,12 @@ export default function MapScreen() {
 
   // Distance to selected building (only when on campus)
   const distanceText = useMemo(() => {
-    if (!isOnCampus || !pixelPosition || !selectedBuildingId) return null;
-    const building = BUILDINGS.find((b) => b.id === selectedBuildingId);
-    if (!building) return null;
-    const dx = building.position.x - pixelPosition.x;
-    const dy = building.position.y - pixelPosition.y;
-    const m = Math.round(pixelDistanceToMeters(dx, dy));
+    if (!isOnCampus || !coords || !selectedBuildingId) return null;
+    const buildingGps = BUILDING_GPS[selectedBuildingId];
+    if (!buildingGps) return null;
+    const m = Math.round(distanceInMeters(coords, buildingGps));
     return `A ${m} metros de tu ubicación`;
-  }, [isOnCampus, pixelPosition, selectedBuildingId]);
+  }, [isOnCampus, coords, selectedBuildingId]);
 
   // Incremented on each tap — lets async callbacks self-discard if stale
   const requestIdRef = useRef(0);

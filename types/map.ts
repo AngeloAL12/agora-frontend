@@ -34,8 +34,13 @@ export interface RouteEdge {
   weight: number;
 }
 
+export interface GpsCoordinates {
+  latitude: number;
+  longitude: number;
+}
+
 export interface GpsReference {
-  gps: { latitude: number; longitude: number };
+  gps: GpsCoordinates;
   pixel: MapPosition;
 }
 
