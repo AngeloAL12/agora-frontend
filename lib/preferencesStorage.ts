@@ -13,6 +13,7 @@ export type AppPreferences = {
   homeScreen?: HomeScreenKey | LegacyHomeScreenKey;
   notificationsEnabled?: boolean;
   onboardingSeen?: boolean;
+  aiConsentUserIds?: number[];
 };
 
 const PREFS_FILE_URI = FileSystem.documentDirectory
