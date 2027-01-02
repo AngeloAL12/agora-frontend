@@ -29,6 +29,25 @@ export function reportContent(
   });
 }
 
+export function reportAIContent(
+  content: string,
+  reason: ContentReportReason,
+  details: string | undefined,
+  token: string,
+): Promise<ContentReport> {
+  return apiRequest({
+    method: 'POST',
+    path: '/content-safety/reports/ai',
+    token,
+    body: {
+      // El backend acepta hasta 10 000 caracteres.
+      content: content.slice(0, 10000),
+      reason,
+      details: details?.trim() || undefined,
+    },
+  });
+}
+
 export function getMyContentReports(token: string): Promise<ContentReport[]> {
   return apiRequest({
     method: 'GET',

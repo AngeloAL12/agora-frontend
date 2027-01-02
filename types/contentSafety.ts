@@ -1,4 +1,4 @@
-export type ContentTargetType = 'POST' | 'COMMENT' | 'MESSAGE';
+export type ContentTargetType = 'POST' | 'COMMENT' | 'MESSAGE' | 'AI_MESSAGE';
 
 export type ContentReportReason =
   | 'HARASSMENT'
@@ -25,8 +25,9 @@ export interface ContentReport {
   id: number;
   target_type: ContentTargetType;
   target_id: number;
-  reported_user_id: number;
-  club_id: number;
+  // Nulos en respuestas del asistente de IA: no hay autor ni club.
+  reported_user_id: number | null;
+  club_id: number | null;
   reason: ContentReportReason;
   details: string | null;
   status: ContentReportStatus;
@@ -38,7 +39,7 @@ export interface ContentReport {
 export interface AdminContentReport extends ContentReport {
   reporter_id: number;
   reporter_name: string;
-  reported_user_name: string;
+  reported_user_name: string | null;
   content_snapshot: string;
   content_image_urls: string[];
   moderator_id: number | null;

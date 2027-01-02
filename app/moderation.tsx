@@ -87,7 +87,7 @@ export default function ModerationScreen() {
     let action: ModerationAction = 'NONE';
     if (decision === 'IN_REVIEW') status = 'IN_REVIEW';
     else if (decision === 'DISMISS') status = 'DISMISSED';
-    else action = decision;
+    else if (decision !== 'RESOLVE') action = decision;
 
     try {
       await moderate(selectedReport.id, status, action, comment);

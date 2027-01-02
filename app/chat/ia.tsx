@@ -24,15 +24,19 @@ import {
 
 import { ScreenHeader } from '@/components/ScreenHeader';
 import SuccessBottomSheet from '@/components/SuccessBottomSheet';
+import MessageActionsSheet from '@/components/contentSafety/MessageActionsSheet';
+import ReportContentSheet from '@/components/contentSafety/ReportContentSheet';
 import { ChatBubble } from '@/components/ia/ChatBubble';
 import { ChatInput } from '@/components/ia/ChatInput';
 import { SuggestedQuestionsSection } from '@/components/ia/SuggestedQuestionsSection';
 import { TypingIndicator } from '@/components/ia/TypingIndicator';
 import { WelcomeSection } from '@/components/ia/WelcomeSection';
 import { colors, palette, typography } from '@/constants/theme';
-import { useChat } from '@/hooks/useChat';
+import { useAuth } from '@/context/AuthContext';
+import { Message, useChat } from '@/hooks/useChat';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 
 const SUGGESTED_QUESTIONS = [
@@ -63,7 +67,34 @@ export default function IaChatScreen() {
     handleSuggestedQuestion,
     clearError,
     clearMessages,
+    removeMessage,
   } = useChat();
+  const { token } = useAuth();
+  const messageActionsSheetRef = useRef<BottomSheetModal>(null);
+  const reportSheetRef = useRef<BottomSheetModal>(null);
+  const reportSuccessSheetRef = useRef<BottomSheetModal>(null);
+  const [actionMessage, setActionMessage] = useState<Message | null>(null);
+  const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
+
+  const openMessageActions = useCallback((message: Message) => {
+    setActionMessage(message);
+    void Haptics.selectionAsync();
+    requestAnimationFrame(() => messageActionsSheetRef.current?.present());
+  }, []);
+
+  const startMessageReport = useCallback(() => {
+    if (!actionMessage) return;
+    setSelectedMessage(actionMessage);
+    messageActionsSheetRef.current?.dismiss();
+    setTimeout(() => reportSheetRef.current?.present(), 250);
+  }, [actionMessage]);
+
+  const handleMessageReported = useCallback(() => {
+    if (!selectedMessage) return;
+    removeMessage(selectedMessage.id);
+    setTimeout(() => reportSuccessSheetRef.current?.present(), 250);
+  }, [removeMessage, selectedMessage]);
+
   const scrollToEnd = useCallback(() => {
     setTimeout(
       () => scrollViewRef.current?.scrollToEnd({ animated: true }),
@@ -158,12 +189,30 @@ export default function IaChatScreen() {
         <View style={styles.chatSection}>
           <ChatBubble sender="assistant" message={WELCOME_MESSAGE} />
 
+          {token && messages.some((msg) => msg.sender === 'assistant') ? (
+            <View style={styles.gestureHint}>
+              <Ionicons
+                name="hand-left-outline"
+                size={14}
+                color={colors.activityGray}
+              />
+              <Text style={styles.gestureHintText}>
+                Mantén presionada una respuesta para reportarla
+              </Text>
+            </View>
+          ) : null}
+
           {messages.map((msg) => (
             <ChatBubble
               key={msg.id}
               sender={msg.sender}
               message={msg.text}
               timestamp={msg.timestamp}
+              onMessageLongPress={
+                token && msg.sender === 'assistant'
+                  ? () => openMessageActions(msg)
+                  : undefined
+              }
             />
           ))}
 
@@ -237,6 +286,37 @@ export default function IaChatScreen() {
         </Animated.View>
       )}
 
+      {actionMessage ? (
+        <MessageActionsSheet
+          ref={messageActionsSheetRef}
+          authorName="Bufi"
+          onReport={startMessageReport}
+          onCancel={() => messageActionsSheetRef.current?.dismiss()}
+          onDismiss={() => setActionMessage(null)}
+        />
+      ) : null}
+
+      {selectedMessage ? (
+        <ReportContentSheet
+          ref={reportSheetRef}
+          targetType="AI_MESSAGE"
+          content={selectedMessage.text}
+          authorName="Bufi"
+          token={token ?? ''}
+          onSubmitted={handleMessageReported}
+          onDismiss={() => setSelectedMessage(null)}
+        />
+      ) : null}
+
+      <SuccessBottomSheet
+        ref={reportSuccessSheetRef}
+        title="Gracias por avisarnos"
+        message="La respuesta fue reportada y ya no aparecerá para ti."
+        primaryLabel="Entendido"
+        secondaryLabel=""
+        onPrimaryPress={() => reportSuccessSheetRef.current?.dismiss()}
+      />
+
       <SuccessBottomSheet
         ref={comingSoonSheetRef}
         title="Próximamente"
@@ -251,6 +331,22 @@ export default function IaChatScreen() {
 }
 
 const styles = StyleSheet.create({
+  gestureHint: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    marginBottom: 4,
+    backgroundColor: colors.gray100,
+  },
+  gestureHintText: {
+    fontSize: 10,
+    color: colors.activityGray,
+    fontFamily: typography.fontFamily.interMedium,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.whiteSoft,
