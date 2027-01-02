@@ -11,6 +11,13 @@ import {
 } from 'react-native';
 
 import { colors } from '@/constants/theme';
+import {
+  FLOATING_TAB_BAR_BOTTOM_OFFSET,
+  FLOATING_TAB_BAR_HEIGHT,
+  getTabBarSide,
+  SIDE_TAB_BAR_EDGE_OFFSET,
+  SIDE_TAB_BAR_WIDTH,
+} from '@/utils/tabBarLayout';
 
 const mapIcon = require('@/assets/icons/navbar/map.svg') as ImageSource;
 const complaintsIcon =
@@ -29,8 +36,7 @@ const TAB_ICONS = {
 
 const FALLBACK_ICON = complaintsIcon;
 const ICON_WRAPPER_SIZE = 46;
-export const FLOATING_TAB_BAR_HEIGHT = 70;
-export const FLOATING_TAB_BAR_BOTTOM_OFFSET = 8;
+const SIDE_TAB_ITEM_HEIGHT = 58;
 
 export function FloatingTabBar({
   state,
@@ -40,7 +46,7 @@ export function FloatingTabBar({
   insets,
 }: BottomTabBarProps) {
   const tabCenters = useRef<number[]>([]);
-  const indicatorTranslateX = useRef(new Animated.Value(0)).current;
+  const indicatorOffset = useRef(new Animated.Value(0)).current;
   const [indicatorReady, setIndicatorReady] = useState(false);
 
   const currentRouteKey = state.routes[state.index]?.key;
@@ -50,12 +56,15 @@ export function FloatingTabBar({
   const tabStyle = focusedOptions?.tabBarStyle as any;
   const isHidden = tabStyle?.display === 'none';
 
+  const side = getTabBarSide(insets);
+  const isVertical = side !== 'bottom';
+
   useEffect(() => {
     if (!indicatorReady || isHidden) return;
     const center = tabCenters.current[state.index];
     if (center == null) return;
 
-    Animated.spring(indicatorTranslateX, {
+    Animated.spring(indicatorOffset, {
       toValue: center - ICON_WRAPPER_SIZE / 2,
       useNativeDriver: true,
       damping: 20,
@@ -65,15 +74,15 @@ export function FloatingTabBar({
   }, [state.index, indicatorReady, isHidden]);
 
   const handleTabLayout = (index: number) => (e: LayoutChangeEvent) => {
-    const { x, width } = e.nativeEvent.layout;
-    tabCenters.current[index] = x + width / 2;
+    const { x, y, width, height } = e.nativeEvent.layout;
+    tabCenters.current[index] = isVertical ? y + height / 2 : x + width / 2;
     const allMeasured = state.routes.every((_, i) =>
       Number.isFinite(tabCenters.current[i]),
     );
     if (allMeasured) {
       const initialCenter = tabCenters.current[state.index];
       if (initialCenter != null) {
-        indicatorTranslateX.setValue(initialCenter - ICON_WRAPPER_SIZE / 2);
+        indicatorOffset.setValue(initialCenter - ICON_WRAPPER_SIZE / 2);
         setIndicatorReady(true);
       }
     }
@@ -85,16 +94,24 @@ export function FloatingTabBar({
     <View
       style={[
         styles.wrapper,
+        isVertical
+          ? { width: SIDE_TAB_BAR_WIDTH, [side]: SIDE_TAB_BAR_EDGE_OFFSET }
+          : styles.wrapperBottom,
         { bottom: insets.bottom + FLOATING_TAB_BAR_BOTTOM_OFFSET },
       ]}
       pointerEvents="box-none"
     >
-      <View style={styles.pill}>
+      <View style={[styles.pill, isVertical && styles.pillVertical]}>
         {indicatorReady && (
           <Animated.View
             style={[
               styles.indicator,
-              { transform: [{ translateX: indicatorTranslateX }] },
+              isVertical
+                ? [
+                    styles.indicatorVertical,
+                    { transform: [{ translateY: indicatorOffset }] },
+                  ]
+                : { transform: [{ translateX: indicatorOffset }] },
             ]}
           />
         )}
@@ -125,7 +142,7 @@ export function FloatingTabBar({
             <Pressable
               key={route.key}
               onPress={onPress}
-              style={styles.tabItem}
+              style={[styles.tabItem, isVertical && styles.tabItemVertical]}
               onLayout={handleTabLayout(index)}
               accessibilityRole="tab"
               accessibilityLabel={label}
@@ -152,8 +169,6 @@ export function FloatingTabBar({
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    left: 16,
-    right: 16,
     alignItems: 'center',
     borderRadius: 9999,
     shadowColor: colors.blueSecondary,
@@ -161,6 +176,10 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
+  },
+  wrapperBottom: {
+    left: 16,
+    right: 16,
   },
   pill: {
     flexDirection: 'row',
@@ -172,12 +191,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.whiteTransparent90,
     paddingHorizontal: 10,
   },
+  pillVertical: {
+    flexDirection: 'column',
+    height: 'auto',
+    paddingHorizontal: 0,
+  },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     height: '100%',
     zIndex: 1,
+  },
+  tabItemVertical: {
+    flex: 0,
+    width: '100%',
+    height: SIDE_TAB_ITEM_HEIGHT,
   },
   iconWrapper: {
     width: ICON_WRAPPER_SIZE,
@@ -201,5 +230,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
     zIndex: 0,
+  },
+  indicatorVertical: {
+    top: 0,
+    left: (SIDE_TAB_BAR_WIDTH - ICON_WRAPPER_SIZE) / 2,
   },
 });

@@ -1,5 +1,6 @@
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import * as Haptics from 'expo-haptics';
+import { useNavigation } from 'expo-router';
 import React, {
   useCallback,
   useEffect,
@@ -39,6 +40,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useNotificationsContext } from '@/context/NotificationsContext';
 import { useKeepScreenOn } from '@/hooks/useKeepScreenOn';
 import { useUserLocation } from '@/hooks/useUserLocation';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import { getBuildingDetail } from '@/services/mapService';
 import type {
   BuildingCategory,
@@ -77,7 +79,6 @@ const CHIPS: { key: ChipKey; label: string; icon: string }[] = [
 ];
 
 // Screen areas covered while a route is shown, used to fit it in the free space
-const HEADER_HEIGHT = 68;
 const CHIPS_HEIGHT = 48;
 const ROUTE_SHEET_HEIGHT = 272;
 const NAVIGATION_SHEET_HEIGHT = 190;
@@ -87,6 +88,8 @@ const NAVIGATION_SCALE = 1.5;
 
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const tabNavigation = useNavigation();
+  const { side: tabBarSide, bottomSpace, header } = useTabBarLayout();
   const { token } = useAuth();
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const {
@@ -126,6 +129,14 @@ export default function MapScreen() {
   // Search and filter
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ChipKey>('todos');
+
+  // At the side, the bar would stick out half covered by the route sheet
+  useEffect(() => {
+    const hidden = routeMode && tabBarSide !== 'bottom';
+    tabNavigation.setOptions({
+      tabBarStyle: hidden ? { display: 'none' } : undefined,
+    });
+  }, [tabNavigation, routeMode, tabBarSide]);
 
   // ── Filtered buildings ─────────────────────────────────────────────────────
   const filteredBuildings = useMemo(() => {
@@ -249,12 +260,12 @@ export default function MapScreen() {
     mapRef.current?.fitPoints(
       [pixelPosition],
       {
-        top: insets.top + HEADER_HEIGHT,
+        top: header.height,
         bottom: NAVIGATION_SHEET_HEIGHT,
       },
       NAVIGATION_SCALE,
     );
-  }, [navigating, following, pixelPosition, insets.top]);
+  }, [navigating, following, pixelPosition, header.height]);
 
   useEffect(() => {
     if (arrived) {
@@ -272,10 +283,10 @@ export default function MapScreen() {
   useEffect(() => {
     if (navigating || !hasRoute || !latestRoutePoints.current) return;
     mapRef.current?.fitPoints(latestRoutePoints.current, {
-      top: insets.top + HEADER_HEIGHT + CHIPS_HEIGHT,
+      top: header.height + CHIPS_HEIGHT,
       bottom: ROUTE_SHEET_HEIGHT,
     });
-  }, [navigating, hasRoute, routeOrigin, routeDestination, insets.top]);
+  }, [navigating, hasRoute, routeOrigin, routeDestination, header.height]);
 
   // Distance to selected building (only when on campus)
   const distanceText = useMemo(() => {
@@ -419,6 +430,11 @@ export default function MapScreen() {
       {/* Header — search + bell (matches clubs screen layout) */}
       <View style={styles.headerBar}>
         <ScreenHeader
+          height={header.height}
+          containerStyle={{
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          }}
           showNotificationBell
           onNotificationPress={() => setNotificationsVisible(true)}
           searchInput={
@@ -434,7 +450,16 @@ export default function MapScreen() {
 
       {/* Search results dropdown */}
       {searchQuery.trim() !== '' && (
-        <View style={[styles.searchDropdown, { top: insets.top + 68 + 8 }]}>
+        <View
+          style={[
+            styles.searchDropdown,
+            {
+              top: header.height + 8,
+              left: insets.left + 16,
+              right: insets.right + 16,
+            },
+          ]}
+        >
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -467,13 +492,16 @@ export default function MapScreen() {
 
       {/* Category chips — floating over the map, no background */}
       <View
-        style={[styles.chipsOverlay, { top: insets.top + 68 + 12 }]}
+        style={[styles.chipsOverlay, { top: header.height + 12 }]}
         pointerEvents="box-none"
       >
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsContent}
+          contentContainerStyle={[
+            styles.chipsContent,
+            { paddingLeft: insets.left + 16, paddingRight: insets.right + 16 },
+          ]}
         >
           {CHIPS.map((chip) => {
             const isActive = selectedCategory === chip.key;
@@ -559,7 +587,15 @@ export default function MapScreen() {
 
       {/* Floating zoom + location buttons */}
       {!routeMode && (
-        <View style={[styles.floatingButtons, { bottom: insets.bottom + 100 }]}>
+        <View
+          style={[
+            styles.floatingButtons,
+            {
+              bottom: insets.bottom + bottomSpace + 22,
+              right: insets.right + 16,
+            },
+          ]}
+        >
           <Pressable
             style={styles.fab}
             onPress={() => mapRef.current?.zoomIn()}

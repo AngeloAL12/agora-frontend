@@ -11,6 +11,7 @@ import { useNotificationsContext } from '@/context/NotificationsContext';
 import { useClubs } from '@/hooks/useClubs';
 import { useRecentClubIds } from '@/hooks/useRecentClubIds';
 import { useSearch } from '@/hooks/useSearch';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import { joinClub } from '@/services/clubService';
 import { ClubResponse } from '@/types/club';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -33,6 +34,7 @@ import {
 export default function ClubsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { bottomSpace, header } = useTabBarLayout();
   const { token } = useAuth();
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const {
@@ -87,8 +89,8 @@ export default function ClubsScreen() {
   const filteredDiscoverClubs = useSearch(searchQuery, discoverClubs, 'name');
   const filteredMyClubs = useSearch(searchQuery, sortedMyClubs, 'name');
 
-  const scrollPaddingBottom = insets.bottom + 130;
-  const fabBottom = insets.bottom + 96;
+  const scrollPaddingBottom = insets.bottom + bottomSpace + 52;
+  const fabBottom = insets.bottom + bottomSpace + 18;
 
   if (loading && !refreshing) {
     return <CustomLoadingScreen message="Conectando con Agora..." />;
@@ -97,6 +99,8 @@ export default function ClubsScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.mainContainer}>
       <ScreenHeader
+        extendToEdges
+        height={header.height}
         align="left"
         showNotificationBell
         onNotificationPress={() => setNotificationsVisible(true)}
@@ -208,7 +212,7 @@ export default function ClubsScreen() {
       </View>
 
       <Pressable
-        style={[styles.fab, { bottom: fabBottom }]}
+        style={[styles.fab, { bottom: fabBottom, right: insets.right + 24 }]}
         onPress={() => router.push('/create-club' as never)}
       >
         <Ionicons name="add" size={32} color={colors.gray900} />
@@ -307,7 +311,6 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    right: 24,
     backgroundColor: colors.yellow,
     width: 56,
     height: 56,
