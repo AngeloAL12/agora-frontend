@@ -96,7 +96,9 @@ export default function PreferencesScreen() {
   const handleSave = useCallback(async () => {
     try {
       setSaving(true);
+      const existing = await readPreferences().catch(() => null);
       await savePreferences({
+        ...existing,
         homeScreen,
         notificationsEnabled: notificationsOn,
       });
