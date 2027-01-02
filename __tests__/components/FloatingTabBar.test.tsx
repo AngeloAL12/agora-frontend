@@ -122,4 +122,14 @@ describe('FloatingTabBar', () => {
     expect(getByRole('tab', { name: 'extra' })).toBeTruthy();
     warnSpy.mockRestore();
   });
+
+  it('becomes a side bar when the system reserves a strip there', async () => {
+    const props = createProps(['map', 'complaints']);
+    props.insets = { top: 0, right: 84, bottom: 34, left: 0 };
+    const { getByRole, toJSON } = await render(<FloatingTabBar {...props} />);
+
+    expect(toJSON()).toHaveStyle({ right: 21, width: 54 });
+    await fireEvent.press(getByRole('tab', { name: 'Quejas' }));
+    expect(props.navigateToTab).toHaveBeenCalledWith('complaints-key');
+  });
 });

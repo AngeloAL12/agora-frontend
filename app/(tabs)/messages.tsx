@@ -17,21 +17,19 @@ import {
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
 
-import {
-  FLOATING_TAB_BAR_BOTTOM_OFFSET,
-  FLOATING_TAB_BAR_HEIGHT,
-} from '@/components/FloatingTabBar';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ChatListItem } from '@/components/chats/ChatListItem';
 import { ChatFilter, FilterChips } from '@/components/chats/FilterChips';
 import { chatSummaryStore } from '@/services/chatSummaryStore';
 import { colors, typography } from '@/constants/theme';
 import { useMyChats } from '@/hooks/useMyChats';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import CustomLoadingScreen from '@/components/CustomLoadingScreen';
 
 export default function MessagesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { bottomSpace, header } = useTabBarLayout();
   const [activeFilter, setActiveFilter] = useState<ChatFilter>('all');
 
   const { chats, isLoading, error, refetch } = useMyChats();
@@ -79,11 +77,7 @@ export default function MessagesScreen() {
     return chatsWithSummaries;
   }, [activeFilter, chatsWithSummaries]);
 
-  const scrollPaddingBottom =
-    insets.bottom +
-    FLOATING_TAB_BAR_BOTTOM_OFFSET +
-    FLOATING_TAB_BAR_HEIGHT +
-    16;
+  const scrollPaddingBottom = insets.bottom + bottomSpace + 16;
 
   const handleChatPress = (id: string, type: 'ia' | 'club', name?: string) => {
     if (type === 'ia') {
@@ -100,7 +94,13 @@ export default function MessagesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right']}>
-      <ScreenHeader title="Mensajes" align="left" showNotificationBell />
+      <ScreenHeader
+        extendToEdges
+        height={header.height}
+        title="Mensajes"
+        align="left"
+        showNotificationBell
+      />
 
       <ScrollView
         style={styles.scroll}

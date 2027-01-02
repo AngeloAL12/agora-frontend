@@ -8,10 +8,10 @@ import { colors, typography } from '@/constants/theme';
 import { useNotificationsContext } from '@/context/NotificationsContext';
 import type { Complaint } from '@/hooks/useComplaints';
 import { useStaffComplaints } from '@/hooks/useStaffComplaints';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import { DateFilter, isWithinDateFilter } from '@/utils/complaints';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -53,6 +53,7 @@ export function StaffComplaintsScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const insets = useSafeAreaInsets();
+  const { bottomSpace, header } = useTabBarLayout();
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -90,9 +91,9 @@ export function StaffComplaintsScreen({
 
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.mainContainer}>
-      <StatusBar style="light" />
-
       <ScreenHeader
+        extendToEdges
+        height={header.height}
         title="Reporte de mejoras"
         align="left"
         showNotificationBell={!isAdmin}
@@ -141,7 +142,7 @@ export function StaffComplaintsScreen({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.staffScrollContent,
-          { paddingBottom: insets.bottom + 126 },
+          { paddingBottom: insets.bottom + bottomSpace + 48 },
         ]}
         initialNumToRender={pageSize}
         maxToRenderPerBatch={10}
@@ -210,7 +211,13 @@ export function StaffComplaintsScreen({
       />
 
       <Pressable
-        style={[styles.fab, { bottom: insets.bottom + 96 }]}
+        style={[
+          styles.fab,
+          {
+            bottom: insets.bottom + bottomSpace + 18,
+            right: insets.right + 24,
+          },
+        ]}
         onPress={() => router.push('/create-report')}
       >
         <Ionicons name="add" size={32} color={colors.gray900} />
@@ -284,7 +291,6 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    right: 24,
     backgroundColor: colors.yellow,
     width: 56,
     height: 56,

@@ -23,6 +23,10 @@ interface ScreenHeaderProps {
   showBackButton?: boolean;
   backButtonColor?: string;
   backButtonPosition?: 'left' | 'right';
+  // Total height, including the top safe area. The content is centered.
+  height?: number;
+  // Extends the background under the side insets when the screen pads them.
+  extendToEdges?: boolean;
 }
 
 export const ScreenHeader = ({
@@ -39,6 +43,8 @@ export const ScreenHeader = ({
   showBackButton = false,
   backButtonColor = colors.black,
   backButtonPosition = 'left',
+  height,
+  extendToEdges = false,
 }: ScreenHeaderProps) => {
   const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
@@ -108,7 +114,17 @@ export const ScreenHeader = ({
       <View
         style={[
           styles.container,
-          { paddingTop: insets.top, backgroundColor: bgColor },
+          {
+            paddingTop: insets.top,
+            backgroundColor: bgColor,
+          },
+          height !== undefined && { height, justifyContent: 'center' },
+          extendToEdges && {
+            marginLeft: -insets.left,
+            marginRight: -insets.right,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
           containerStyle,
         ]}
       >
@@ -160,6 +176,7 @@ export const ScreenHeader = ({
             style={[
               styles.searchWrapper,
               !hasHeaderRow && !!resolvedRightAction && styles.searchWrapperRow,
+              insets.top === 0 && styles.searchWrapperCentered,
             ]}
           >
             <View
@@ -240,6 +257,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 16,
     paddingTop: 4,
+  },
+  // Without a status bar above, same space over and under the search bar
+  searchWrapperCentered: {
+    paddingTop: 16,
   },
   searchWrapperRow: {
     flexDirection: 'row',

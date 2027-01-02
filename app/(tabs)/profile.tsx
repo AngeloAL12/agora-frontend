@@ -1,5 +1,6 @@
 import ImageViewer from '@/components/ImageViewer';
 import { CacheService } from '@/services/cacheService';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -88,6 +89,7 @@ const normalizeComplaintStatus = (status: string): string => {
 export default function ProfileScreen() {
   const { user, token, logout } = useAuth();
   const insets = useSafeAreaInsets();
+  const { bottomSpace } = useTabBarLayout();
   const [activeTab, setActiveTab] = useState<TabType>('info');
   const {
     reports: recentComplaints,
@@ -328,7 +330,16 @@ export default function ProfileScreen() {
   return (
     <View style={styles.container}>
       {/* Hero Section */}
-      <View style={[styles.heroBackground, { paddingTop: insets.top + 8 }]}>
+      <View
+        style={[
+          styles.heroBackground,
+          {
+            paddingTop: Math.max(insets.top, 12) + 8,
+            paddingLeft: insets.left + 16,
+            paddingRight: insets.right + 16,
+          },
+        ]}
+      >
         <View style={styles.heroShadowContainer}>
           <View style={styles.heroContent}>
             <View style={styles.avatarContainer}>
@@ -392,7 +403,14 @@ export default function ProfileScreen() {
 
       {/* Main Content */}
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingLeft: insets.left + 16,
+            paddingRight: insets.right + 16,
+            paddingBottom: bottomSpace + 82,
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Tabs */}
@@ -553,7 +571,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 160, // Aumentado padding para que Cerrar Sesión quede por encima de la navbar
   },
   tabContainer: {
     flexDirection: 'row',
