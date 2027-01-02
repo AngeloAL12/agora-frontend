@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { CacheService } from '@/services/cacheService';
 import { getAllClubs, getMyClubs } from '@/services/clubService';
@@ -41,22 +41,15 @@ export const useClubs = () => {
     [token],
   );
 
-  useEffect(() => {
-    if (token) {
-      void fetchClubs();
-    } else {
-      setAllClubs([]);
-      setMyClubs([]);
-      setLoading(false);
-    }
-  }, [token, fetchClubs]);
-
+  // Fetch on focus, not on mount: tabs mount before they are visited
   useFocusEffect(
     useCallback(() => {
-      if (!token) return;
-      const cachedMy = CacheService.getMyClubs(token);
-      if (cachedMy === null) {
-        void fetchClubs(true);
+      if (token) {
+        void fetchClubs();
+      } else {
+        setAllClubs([]);
+        setMyClubs([]);
+        setLoading(false);
       }
     }, [token, fetchClubs]),
   );

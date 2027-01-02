@@ -157,10 +157,7 @@ export default function PreferencesScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ headerShown: false }} />
-      <StatusBar
-        barStyle="dark-content"
-        backgroundColor={theme.palette.surface}
-      />
+      <StatusBar barStyle="dark-content" />
 
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Pressable

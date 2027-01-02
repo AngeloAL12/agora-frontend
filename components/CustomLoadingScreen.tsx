@@ -54,6 +54,8 @@ interface CustomLoadingScreenProps {
   backgroundColor?: string;
   textColor?: string;
   statusBarStyle?: 'light' | 'dark' | 'auto' | 'inverted';
+  // Off for screens that load while another one is on top
+  showStatusBar?: boolean;
 }
 
 export default function CustomLoadingScreen({
@@ -62,6 +64,7 @@ export default function CustomLoadingScreen({
   backgroundColor,
   textColor,
   statusBarStyle,
+  showStatusBar = true,
 }: CustomLoadingScreenProps) {
   const [sequenceIndex, setSequenceIndex] = useState(0);
 
@@ -100,17 +103,11 @@ export default function CustomLoadingScreen({
     finalStatusBarStyle = 'light';
   }
 
-  const statusBarBgColor =
-    backgroundColor !== undefined ? backgroundColor : colors.backgroundScreen;
-
   return (
     <View
       style={[styles.container, backgroundColor ? { backgroundColor } : null]}
     >
-      <StatusBar
-        style={finalStatusBarStyle}
-        backgroundColor={statusBarBgColor}
-      />
+      {showStatusBar && <StatusBar style={finalStatusBarStyle} />}
       <View style={styles.animationContainer}>
         <ExpoImage
           source={loadingFrames[frameIndex]}

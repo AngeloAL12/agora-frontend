@@ -48,10 +48,7 @@
           "action": "VIEW",
           "data": [
             {
-              "scheme": "com.googleusercontent.apps.693837597429-hds0b9m79q1b6uvboleqd4458lq1731a"
-            },
-            {
-              "scheme": "com.googleusercontent.apps.93837597429-cba0e642fc22383ti1bvfc6o17crehqh"
+              "scheme": "com.googleusercontent.apps.693837597429-5rllt8r0ksqnjje35bf8g4ohvn5ajdek"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -63,7 +60,6 @@
         "backgroundImage": "./assets/images/appicon/android-background.png",
         "monochromeImage": "./assets/images/appicon/android-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
@@ -76,7 +72,6 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/withFmtXcode264Fix",
       [
         "expo-splash-screen",
         {
@@ -97,8 +92,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#1E488F",
-          "iosDisplayInForeground": true
+          "color": "#1E488F"
         }
       ],
       [
@@ -115,6 +109,7 @@
           "locationWhenInUsePermission": "Se requiere acceso a tu ubicación para mostrarte en el mapa del campus."
         }
       ],
+      "./plugins/withMinPodDeploymentTarget",
       [
         "expo-build-properties",
         {
@@ -124,7 +119,6 @@
         }
       ]
     ],
-    "newArchEnabled": false,
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

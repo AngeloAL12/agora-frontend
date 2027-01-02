@@ -1,4 +1,8 @@
-import { readPreferences, savePreferences } from '@/lib/preferencesStorage';
+import {
+  readPreferences,
+  savePreferences,
+  subscribeToPreferences,
+} from '@/lib/preferencesStorage';
 import { useCallback, useEffect, useState } from 'react';
 
 type NotificationsPreferenceState = {
@@ -31,6 +35,15 @@ export function useNotificationsPreference(): NotificationsPreferenceState {
       isMounted = false;
     };
   }, []);
+
+  // Apply changes saved elsewhere (preferences screen) without a restart
+  useEffect(
+    () =>
+      subscribeToPreferences((prefs) => {
+        setNotificationsEnabledState(prefs.notificationsEnabled ?? true);
+      }),
+    [],
+  );
 
   const setNotificationsEnabled = useCallback(async (enabled: boolean) => {
     setNotificationsEnabledState(enabled);

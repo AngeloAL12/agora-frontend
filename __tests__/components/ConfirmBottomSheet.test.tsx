@@ -23,9 +23,9 @@ jest.mock('@/components/AppBottomSheet', () => {
 });
 
 describe('ConfirmBottomSheet', () => {
-  it('muestra el error y permite reintentar', () => {
+  it('muestra el error y permite reintentar', async () => {
     const onConfirm = jest.fn();
-    const { getByText } = render(
+    const { getByText } = await render(
       <ConfirmBottomSheet
         title="¿Eliminar cuenta?"
         message="Esta acción no se puede deshacer."
@@ -36,14 +36,14 @@ describe('ConfirmBottomSheet', () => {
     );
 
     expect(getByText('No se pudo eliminar la cuenta.')).toBeTruthy();
-    fireEvent.press(getByText('Eliminar'));
+    await fireEvent.press(getByText('Eliminar'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('deshabilita las acciones mientras está procesando', () => {
+  it('deshabilita las acciones mientras está procesando', async () => {
     const onConfirm = jest.fn();
     const onCancel = jest.fn();
-    const { getByText, getAllByRole } = render(
+    const { getByText, getAllByRole } = await render(
       <ConfirmBottomSheet
         title="¿Eliminar cuenta?"
         message="Esta acción no se puede deshacer."
@@ -56,7 +56,7 @@ describe('ConfirmBottomSheet', () => {
 
     const actions = getAllByRole('button', { disabled: true });
     expect(actions).toHaveLength(2);
-    fireEvent.press(getByText('Cancelar'));
+    await fireEvent.press(getByText('Cancelar'));
     expect(onConfirm).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
   });

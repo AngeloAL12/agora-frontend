@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
 
 import { CAMPUS_BOUNDS, GPS_REFERENCE_POINTS } from '@/constants/mapData';
-import type { MapPosition } from '@/types/map';
+import type { GpsCoordinates, MapPosition } from '@/types/map';
 import { gpsToPixel, initTransform } from '@/utils/coordinateTransform';
 
 function isInsideCampus(latitude: number, longitude: number): boolean {
@@ -15,6 +15,7 @@ function isInsideCampus(latitude: number, longitude: number): boolean {
 }
 
 interface UserLocationState {
+  coords: GpsCoordinates | null;
   pixelPosition: MapPosition | null;
   isOnCampus: boolean;
   heading: number | null;
@@ -24,6 +25,7 @@ interface UserLocationState {
 
 export function useUserLocation(): UserLocationState {
   const [state, setState] = useState<UserLocationState>({
+    coords: null,
     pixelPosition: null,
     isOnCampus: false,
     heading: null,
@@ -76,6 +78,7 @@ export function useUserLocation(): UserLocationState {
 
           setState((s) => ({
             ...s,
+            coords: { latitude, longitude },
             pixelPosition: pixel,
             isOnCampus: onCampus,
             heading: location.coords.heading ?? null,

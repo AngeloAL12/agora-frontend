@@ -43,7 +43,7 @@ describe('useAuthRequest', () => {
     mockApiRequest.mockResolvedValue({ data: 'ok' });
 
     const { useAuthRequest } = require('../../hooks/useAuthRequest');
-    const { result } = renderHook(() => useAuthRequest(), { wrapper });
+    const { result } = await renderHook(() => useAuthRequest(), { wrapper });
     await act(async () => {});
 
     await act(async () => {
@@ -63,7 +63,7 @@ describe('useAuthRequest', () => {
   it('passes undefined token when not authenticated', async () => {
     mockApiRequest.mockResolvedValue(null);
     const { useAuthRequest } = require('../../hooks/useAuthRequest');
-    const { result } = renderHook(() => useAuthRequest(), { wrapper });
+    const { result } = await renderHook(() => useAuthRequest(), { wrapper });
     await act(async () => {});
 
     await act(async () => {

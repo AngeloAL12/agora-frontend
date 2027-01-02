@@ -206,7 +206,12 @@ const BuildingInfoSheet = forwardRef<BottomSheetModal, BuildingInfoSheetProps>(
     const allImages = building?.images ?? [];
 
     return (
-      <AppBottomSheet ref={ref} onDismiss={onDismiss}>
+      <AppBottomSheet
+        // Keeps an open route: minimizing its sheet would dismiss it
+        stackBehavior="push"
+        ref={ref}
+        onDismiss={onDismiss}
+      >
         {renderContent()}
         {viewerIndex !== null && allImages.length > 0 && (
           <ImageViewer

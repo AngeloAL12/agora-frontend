@@ -1,10 +1,15 @@
 import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { useAuth } from '@/context/AuthContext';
-import { Redirect, Tabs } from 'expo-router';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
+import { Redirect, Tabs, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { colors } from '@/constants/theme';
+
+// Tabs with a light background below the header
+const LIGHT_PATHS = ['/complaints', '/messages', '/clubs'];
 
 export default function TabsLayout() {
+  const pathname = usePathname();
+  const { header } = useTabBarLayout();
   const { token, user, isLoading } = useAuth();
 
   if (isLoading) return null;
@@ -15,9 +20,17 @@ export default function TabsLayout() {
 
   return (
     <>
-      <StatusBar style="light" backgroundColor={colors.bluePrimary} />
+      <StatusBar
+        style={
+          !header.coversClock && LIGHT_PATHS.includes(pathname)
+            ? 'dark'
+            : 'light'
+        }
+      />
       <Tabs
-        screenOptions={{ headerShown: false }}
+        // Mount every tab up front: mounting on the first visit cuts the
+        // tab bar animation and delays the screen
+        screenOptions={{ headerShown: false, lazy: false }}
         tabBar={(props) => <FloatingTabBar {...props} />}
       >
         <Tabs.Screen name="map" options={{ title: 'Mapa' }} />

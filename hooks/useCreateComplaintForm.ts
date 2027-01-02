@@ -3,7 +3,11 @@ import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useAuth } from '@/context/AuthContext';
+import { refreshNotifications } from '@/hooks/useNotifications';
 import { createComplaint } from '@/services/complaintService';
+
+// The backend creates the notification in a background task, after responding
+const NOTIFICATION_REFRESH_DELAY_MS = 1500;
 
 export type LocalImageFile = {
   uri: string;
@@ -127,6 +131,8 @@ export function useCreateComplaintForm() {
         classroom: type === 'report' ? classroom : undefined,
         images: type === 'report' ? images : undefined,
       });
+
+      setTimeout(refreshNotifications, NOTIFICATION_REFRESH_DELAY_MS);
 
       resetForm();
       onSuccess?.((response as { id: number }).id);

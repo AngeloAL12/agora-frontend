@@ -375,7 +375,7 @@ function StaffComplaintDetailScreen() {
       edges={['left', 'right', 'bottom']}
       style={styles.mainContainer}
     >
-      <StatusBar backgroundColor={colors.bluePrimary} style="light" />
+      <StatusBar style="light" />
 
       <View style={[styles.staffHeader, { paddingTop: insets.top }]}>
         <View style={styles.staffHeaderRow}>
@@ -569,7 +569,7 @@ function UserComplaintDetailScreen() {
       edges={['left', 'right', 'bottom']}
       style={styles.mainContainer}
     >
-      <StatusBar backgroundColor={colors.bluePrimary} style="light" />
+      <StatusBar style="light" />
 
       <View style={styles.headerContainer}>
         <ScreenHeader
@@ -773,10 +773,10 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   evidenceImage: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   imageOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,49,114,0.22)',
   },
 });

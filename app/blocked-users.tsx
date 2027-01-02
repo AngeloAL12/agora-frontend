@@ -124,7 +124,7 @@ export default function BlockedUsersScreen() {
                 No verás publicaciones, comentarios ni mensajes de estas
                 personas.
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => (
             <View style={styles.userCard}>

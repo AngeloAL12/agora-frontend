@@ -107,7 +107,7 @@ export default function CareerScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar backgroundColor={colors.backgroundScreen} style="dark" />
+      <StatusBar style="dark" />
       {/* Header */}
       <View
         style={[
@@ -173,7 +173,7 @@ export default function CareerScreen() {
         showsVerticalScrollIndicator={false}
         style={styles.list}
         ListEmptyComponent={
-          loading || showErrorState ? null : (
+          loading || showErrorState ? undefined : (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>
                 No hay carreras disponibles.

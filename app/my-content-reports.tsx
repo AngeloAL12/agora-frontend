@@ -92,7 +92,7 @@ export default function MyContentReportsScreen() {
                 Aquí puedes consultar el estado y la medida tomada por el equipo
                 de administración.
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => {
             const status = CONTENT_STATUS_META[item.status];

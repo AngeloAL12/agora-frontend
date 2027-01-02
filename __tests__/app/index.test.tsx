@@ -26,16 +26,16 @@ describe('Index Screen', () => {
     readPreferences.mockResolvedValue({ onboardingSeen: true });
   });
 
-  it('renders blank view while loading auth', () => {
+  it('renders blank view while loading auth', async () => {
     useAuth.mockReturnValue({ token: null, isLoading: true });
-    const { queryByTestId } = render(<Index />);
+    const { queryByTestId } = await render(<Index />);
     expect(queryByTestId('redirect')).toBeNull();
   });
 
-  it('renders blank view while preferences are loading', () => {
+  it('renders blank view while preferences are loading', async () => {
     readPreferences.mockReturnValue(new Promise(() => {}));
     useAuth.mockReturnValue({ token: null, isLoading: false });
-    const { queryByTestId } = render(<Index />);
+    const { queryByTestId } = await render(<Index />);
     expect(queryByTestId('redirect')).toBeNull();
   });
 
@@ -45,7 +45,7 @@ describe('Index Screen', () => {
       user: { id_career: 1 },
       isLoading: false,
     });
-    const { getByTestId } = render(<Index />);
+    const { getByTestId } = await render(<Index />);
     await act(async () => {});
     expect(getByTestId('redirect').props.children).toBe('/(tabs)/map');
   });
@@ -56,14 +56,14 @@ describe('Index Screen', () => {
       user: { id_career: null },
       isLoading: false,
     });
-    const { getByTestId } = render(<Index />);
+    const { getByTestId } = await render(<Index />);
     await act(async () => {});
     expect(getByTestId('redirect').props.children).toBe('/setup/name');
   });
 
   it('redirects to onboarding when no token and slides already seen', async () => {
     useAuth.mockReturnValue({ token: null, isLoading: false });
-    const { getByTestId } = render(<Index />);
+    const { getByTestId } = await render(<Index />);
     await act(async () => {});
     expect(getByTestId('redirect').props.children).toBe('/auth/onboarding');
   });
@@ -71,7 +71,7 @@ describe('Index Screen', () => {
   it('redirects to slides on first launch', async () => {
     readPreferences.mockResolvedValue({ onboardingSeen: false });
     useAuth.mockReturnValue({ token: null, isLoading: false });
-    const { getByTestId } = render(<Index />);
+    const { getByTestId } = await render(<Index />);
     await act(async () => {});
     expect(getByTestId('redirect').props.children).toBe('/auth/slides');
   });

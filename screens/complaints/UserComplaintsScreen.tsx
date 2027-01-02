@@ -6,11 +6,11 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { colors, typography } from '@/constants/theme';
 import { useNotificationsContext } from '@/context/NotificationsContext';
 import { useComplaints } from '@/hooks/useComplaints';
+import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import { normalizeComplaintStatus } from '@/utils/complaints';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
   Pressable,
@@ -39,6 +39,7 @@ export function UserComplaintsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [notificationsVisible, setNotificationsVisible] = useState(false);
   const insets = useSafeAreaInsets();
+  const { bottomSpace, header } = useTabBarLayout();
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -62,9 +63,9 @@ export function UserComplaintsScreen() {
 
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.mainContainer}>
-      <StatusBar backgroundColor={colors.bluePrimary} style="light" />
-
       <ScreenHeader
+        extendToEdges
+        height={header.height}
         title="Reporte de mejoras"
         align="left"
         showNotificationBell
@@ -76,7 +77,7 @@ export function UserComplaintsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: insets.bottom + 130, flexGrow: 1 },
+            { paddingBottom: insets.bottom + bottomSpace + 52, flexGrow: 1 },
           ]}
           refreshControl={
             <RefreshControl
@@ -181,7 +182,13 @@ export function UserComplaintsScreen() {
       </View>
 
       <Pressable
-        style={[styles.fab, { bottom: insets.bottom + 96 }]}
+        style={[
+          styles.fab,
+          {
+            bottom: insets.bottom + bottomSpace + 18,
+            right: insets.right + 24,
+          },
+        ]}
         onPress={() => router.push('/create-report')}
       >
         <Ionicons name="add" size={32} color={colors.gray900} />
@@ -310,7 +317,6 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    right: 24,
     backgroundColor: colors.yellow,
     width: 56,
     height: 56,

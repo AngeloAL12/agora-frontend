@@ -132,7 +132,7 @@ export default function PanoramaHud({
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     justifyContent: 'space-between',
     pointerEvents: 'box-none',
   },

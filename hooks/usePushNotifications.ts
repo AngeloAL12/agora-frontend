@@ -1,3 +1,4 @@
+import { refreshNotifications } from '@/hooks/useNotifications';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -42,6 +43,7 @@ async function configureAndroidChannel(): Promise<void> {
 
   await Notifications.setNotificationChannelAsync('default', {
     name: 'default',
+    // eslint-disable-next-line import/namespace
     importance: Notifications.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#FF231F7C',
@@ -148,11 +150,13 @@ export function usePushNotifications(enabled = true): PushNotificationsState {
 
     const subscription = AppState.addEventListener('change', (nextAppState) => {
       const returningToForeground =
-        appState.current.match(/inactive|background/) &&
+        appState.current?.match(/inactive|background/) &&
         nextAppState === 'active';
 
       if (returningToForeground) {
         registerForPushNotifications(false).then(setState);
+        // Pushes delivered in the background don't reach the received listener
+        refreshNotifications();
       }
 
       appState.current = nextAppState;
@@ -166,6 +170,7 @@ export function usePushNotifications(enabled = true): PushNotificationsState {
 
     const onReceived = Notifications.addNotificationReceivedListener(
       (notification) => {
+        refreshNotifications();
         if (__DEV__) {
           console.log(
             `[PushNotifications] Notification received: ${notification.request.identifier}`,
@@ -176,6 +181,7 @@ export function usePushNotifications(enabled = true): PushNotificationsState {
 
     const onResponseReceived =
       Notifications.addNotificationResponseReceivedListener((response) => {
+        refreshNotifications();
         if (__DEV__) {
           console.log(
             `[PushNotifications] Notification response: ${response.notification.request.identifier}`,

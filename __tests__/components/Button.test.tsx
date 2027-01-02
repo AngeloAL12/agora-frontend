@@ -3,13 +3,15 @@ import React from 'react';
 import { Button } from '../../components/Button';
 
 describe('Button Component', () => {
-  it('renders correctly', () => {
-    const { getByText } = render(<Button text="Submit" onPress={() => {}} />);
+  it('renders correctly', async () => {
+    const { getByText } = await render(
+      <Button text="Submit" onPress={() => {}} />,
+    );
     expect(getByText('Submit')).toBeTruthy();
   });
 
-  it('renders different variants and sizes', () => {
-    const { getByText: getSecondary } = render(
+  it('renders different variants and sizes', async () => {
+    const { getByText: getSecondary } = await render(
       <Button
         text="Secondary"
         variant="secondary"
@@ -19,12 +21,12 @@ describe('Button Component', () => {
     );
     expect(getSecondary('Secondary')).toBeTruthy();
 
-    const { getByText: getSmall } = render(
+    const { getByText: getSmall } = await render(
       <Button text="Small" size="small" onPress={() => {}} />,
     );
     expect(getSmall('Small')).toBeTruthy();
 
-    const { getByText: getLarge } = render(
+    const { getByText: getLarge } = await render(
       <Button text="Large" size="large" fullWidth onPress={() => {}} />,
     );
     expect(getLarge('Large')).toBeTruthy();

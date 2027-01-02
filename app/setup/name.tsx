@@ -50,7 +50,7 @@ export default function NameSetupScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <StatusBar backgroundColor={colors.backgroundScreen} style="dark" />
+      <StatusBar style="dark" />
 
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <Pressable style={styles.backButton} onPress={handleBack}>

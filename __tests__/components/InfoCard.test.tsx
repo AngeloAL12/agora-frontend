@@ -4,7 +4,7 @@ import { render } from '@testing-library/react-native';
 import React from 'react';
 
 describe('InfoCard Component', () => {
-  it('debe mapear el id_building al nombre real del edificio', () => {
+  it('debe mapear el id_building al nombre real del edificio', async () => {
     const testBuilding = REPORT_BUILDINGS[0];
 
     const mockComplaint = {
@@ -17,7 +17,9 @@ describe('InfoCard Component', () => {
       status: 'PENDING',
     };
 
-    const { getByText } = render(<InfoCard complaint={mockComplaint as any} />);
+    const { getByText } = await render(
+      <InfoCard complaint={mockComplaint as any} />,
+    );
 
     expect(getByText(new RegExp(testBuilding.label, 'i'))).toBeTruthy();
     expect(getByText(/Aula 12/i)).toBeTruthy();

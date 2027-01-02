@@ -1,5 +1,6 @@
 import type {
   BuildingData,
+  GpsCoordinates,
   GpsReference,
   PointOfInterestData,
   RouteEdge,
@@ -9,12 +10,9 @@ import type {
 export const MAP_WIDTH = 10068;
 export const MAP_HEIGHT = 6644;
 
-// ~1 m per 26 px based on campus GPS reference spread (~400 m wide)
-export const METERS_PER_PIXEL = 0.038;
-
 // GPS bounding box for the campus. User outside these bounds = not on campus.
 export const CAMPUS_BOUNDS = {
-  north: 32.623,
+  north: 32.6234,
   south: 32.6185,
   west: -115.401,
   east: -115.392,
@@ -228,59 +226,63 @@ export const POINTS_OF_INTEREST: PointOfInterestData[] = [
   },
 ];
 
-// Route graph: nodes placed along the visible yellow walkways in the map.
-// Positions derived from measured building positions.
+// Route graph, traced on the center line of the walkways drawn on the map.
 export const ROUTE_NODES: RouteNode[] = [
-  // Main horizontal spine (walkway running diagonally across campus)
-  { id: 'w1', position: { x: 2196, y: 5317 } }, // near L
-  { id: 'w2', position: { x: 2926, y: 5677 } }, // near B
-  { id: 'w3', position: { x: 3500, y: 4900 } }, // junction
-  { id: 'w4', position: { x: 3867, y: 4200 } }, // junction
-  { id: 'w5', position: { x: 3867, y: 3418 } }, // near U
-  { id: 'w6', position: { x: 4560, y: 3661 } }, // near C
-  { id: 'w7', position: { x: 4582, y: 4200 } }, // junction C-A
-  { id: 'w8', position: { x: 4582, y: 4809 } }, // near A
-  { id: 'w9', position: { x: 5063, y: 3291 } }, // near G
-  { id: 'w10', position: { x: 5084, y: 3936 } }, // junction G-F
-  { id: 'w11', position: { x: 5084, y: 4539 } }, // near V
-  { id: 'w12', position: { x: 5206, y: 3936 } }, // near F
-  { id: 'w13', position: { x: 5751, y: 4677 } }, // near D
-  { id: 'w14', position: { x: 5862, y: 2936 } }, // near I
-  { id: 'w15', position: { x: 5862, y: 3600 } }, // junction I-E
-  { id: 'w16', position: { x: 6079, y: 3973 } }, // near Q
-  { id: 'w17', position: { x: 6227, y: 3317 } }, // near E
-  { id: 'w18', position: { x: 6365, y: 2291 } }, // near J
-  { id: 'w19', position: { x: 6365, y: 2800 } }, // junction J-H
-  { id: 'w20', position: { x: 6999, y: 2793 } }, // near H
-  { id: 'w21', position: { x: 7079, y: 3709 } }, // near M
-  { id: 'w22', position: { x: 7693, y: 3090 } }, // near X
-  { id: 'w23', position: { x: 9100, y: 2963 } }, // near Nodo
-  { id: 'w24', position: { x: 1989, y: 4502 } }, // near Extraescolares
-  { id: 'w25', position: { x: 2560, y: 4900 } }, // junction Extra-L
-  { id: 'w26', position: { x: 4800, y: 3100 } }, // junction U-G
-  { id: 'w27', position: { x: 6700, y: 2550 } }, // junction J-H-X
-  { id: 'w28', position: { x: 7200, y: 2900 } }, // junction H-X
-  { id: 'w29', position: { x: 8000, y: 2963 } }, // junction X-Nodo
-  { id: 'w30', position: { x: 5500, y: 3100 } }, // junction G-I
-  // Building entrance nodes
-  { id: 'b1', position: { x: 2926, y: 5677 }, buildingId: 1 },
-  { id: 'b2', position: { x: 2196, y: 5317 }, buildingId: 2 },
-  { id: 'b3', position: { x: 3867, y: 3418 }, buildingId: 3 },
-  { id: 'b4', position: { x: 4560, y: 3661 }, buildingId: 4 },
-  { id: 'b5', position: { x: 5063, y: 3291 }, buildingId: 5 },
-  { id: 'b6', position: { x: 5862, y: 2936 }, buildingId: 6 },
-  { id: 'b7', position: { x: 6365, y: 2291 }, buildingId: 7 },
-  { id: 'b8', position: { x: 5206, y: 3936 }, buildingId: 8 },
-  { id: 'b9', position: { x: 6227, y: 3317 }, buildingId: 9 },
-  { id: 'b10', position: { x: 6999, y: 2793 }, buildingId: 10 },
-  { id: 'b11', position: { x: 4582, y: 4809 }, buildingId: 11 },
-  { id: 'b12', position: { x: 5084, y: 4539 }, buildingId: 12 },
-  { id: 'b13', position: { x: 6079, y: 3973 }, buildingId: 13 },
-  { id: 'b14', position: { x: 7079, y: 3709 }, buildingId: 14 },
-  { id: 'b15', position: { x: 7693, y: 3090 }, buildingId: 15 },
-  { id: 'b16', position: { x: 5751, y: 4677 }, buildingId: 16 },
-  { id: 'b17', position: { x: 9100, y: 2963 }, buildingId: 17 },
-  { id: 'b18', position: { x: 1989, y: 4502 }, buildingId: 18 },
+  // Main walkway, west to east
+  { id: 'm1', position: { x: 3362, y: 4715 } },
+  { id: 'm2', position: { x: 4368, y: 4133 } },
+  { id: 'm3', position: { x: 4805, y: 3882 } },
+  { id: 'm4', position: { x: 5191, y: 3658 } },
+  { id: 'm5', position: { x: 5398, y: 3541 } },
+  { id: 'm6', position: { x: 6102, y: 3132 } },
+  { id: 'm7', position: { x: 6544, y: 2875 } },
+  { id: 'm8', position: { x: 6902, y: 2668 } },
+  // Loop around U and C
+  { id: 'u1', position: { x: 3859, y: 3826 } },
+  { id: 'u2', position: { x: 4122, y: 3675 } },
+  { id: 'u3', position: { x: 4855, y: 3250 } },
+  // Middle walkway, between F and V
+  { id: 'c1', position: { x: 3859, y: 5040 } },
+  { id: 'c2', position: { x: 4889, y: 4447 } },
+  { id: 'c3', position: { x: 4950, y: 4413 } },
+  { id: 'c4', position: { x: 5414, y: 4145 } },
+  { id: 'c5', position: { x: 5454, y: 4122 } },
+  { id: 'c6', position: { x: 5722, y: 3966 } },
+  { id: 'c7', position: { x: 6225, y: 3675 } },
+  { id: 'c8', position: { x: 6505, y: 3513 } },
+  { id: 'c9', position: { x: 7076, y: 3183 } },
+  // South walkway, between V and D
+  { id: 's1', position: { x: 3440, y: 5795 } },
+  { id: 's2', position: { x: 4307, y: 5297 } },
+  { id: 's3', position: { x: 4877, y: 4967 } },
+  { id: 's4', position: { x: 5325, y: 4710 } },
+  { id: 's5', position: { x: 5565, y: 4570 } },
+  { id: 's6', position: { x: 5862, y: 4396 } },
+  { id: 's7', position: { x: 6332, y: 4128 } },
+  { id: 's8', position: { x: 6667, y: 3932 } },
+  { id: 's9', position: { x: 6796, y: 4005 } },
+  // J to X
+  { id: 'e1', position: { x: 6477, y: 2422 } },
+  { id: 'e2', position: { x: 6695, y: 2964 } },
+  { id: 'e3', position: { x: 7322, y: 3328 } },
+  { id: 'e4', position: { x: 7473, y: 3412 } },
+  { id: 'e5', position: { x: 7618, y: 3490 } },
+  { id: 'e6', position: { x: 8351, y: 3088 } },
+  { id: 'e7', position: { x: 8726, y: 3048 } },
+  // Inner street, Extraescolares, L and B
+  { id: 'r1', position: { x: 2685, y: 4290 } },
+  { id: 'r2', position: { x: 3149, y: 4581 } },
+  { id: 'x1', position: { x: 2377, y: 4469 } },
+  { id: 'b0', position: { x: 3076, y: 5582 } },
+  { id: 'l1', position: { x: 2813, y: 5431 } },
+  { id: 'l2', position: { x: 2545, y: 5537 } },
+  { id: 'l3', position: { x: 2265, y: 5509 } },
+  // One node per building, at its marker
+  ...BUILDINGS.map((b) => ({
+    id: `b${b.id}`,
+    position: b.position,
+    buildingId: b.id,
+  })),
 ];
 
 function dist(n1: RouteNode, n2: RouteNode): number {
@@ -295,83 +297,174 @@ function edge(from: string, to: string): RouteEdge {
   return { from, to, weight: dist(n1, n2) };
 }
 
+// Consecutive nodes of a walkway
+function chain(...ids: string[]): RouteEdge[] {
+  return ids.slice(1).map((id, i) => edge(ids[i], id));
+}
+
 export const ROUTE_EDGES: RouteEdge[] = [
-  // West cluster (Extraescolares, L, B)
-  edge('b18', 'w24'),
-  edge('w24', 'w25'),
-  edge('w25', 'w1'),
-  edge('w25', 'w2'),
-  edge('w1', 'b2'),
-  edge('w2', 'b1'),
-  edge('w1', 'w3'),
-  edge('w2', 'w3'),
-  // West to center
-  edge('w3', 'w4'),
-  edge('w4', 'w5'),
-  edge('w4', 'w7'),
-  edge('w4', 'w8'),
-  // North-west buildings
-  edge('w5', 'b3'),
-  edge('w5', 'w6'),
-  edge('w5', 'w26'),
-  edge('w6', 'b4'),
-  edge('w7', 'b4'),
-  edge('w7', 'w8'),
-  edge('w8', 'b11'),
-  // Center walkway
-  edge('w26', 'b5'),
-  edge('w26', 'w9'),
-  edge('w9', 'b5'),
-  edge('w9', 'w10'),
-  edge('w9', 'w30'),
-  edge('w10', 'b8'),
-  edge('w10', 'w12'),
-  edge('w10', 'w11'),
-  edge('w11', 'b12'),
-  edge('w11', 'w13'),
-  edge('w12', 'b8'),
-  edge('w13', 'b16'),
-  // North-center to east
-  edge('w30', 'b6'),
-  edge('w30', 'w14'),
-  edge('w14', 'b6'),
-  edge('w14', 'w15'),
-  edge('w14', 'w19'),
-  edge('w15', 'b9'),
-  edge('w15', 'w17'),
-  edge('w15', 'w16'),
-  edge('w16', 'b13'),
-  edge('w17', 'b9'),
-  // East cluster
-  edge('w19', 'b7'),
-  edge('w19', 'w18'),
-  edge('w18', 'b7'),
-  edge('w19', 'w27'),
-  edge('w27', 'w20'),
-  edge('w27', 'w28'),
-  edge('w20', 'b10'),
-  edge('w20', 'w21'),
-  edge('w21', 'b14'),
-  edge('w28', 'w22'),
-  edge('w22', 'b15'),
-  edge('w22', 'w29'),
-  edge('w29', 'w23'),
-  edge('w23', 'b17'),
+  // Main walkway
+  ...chain('m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8'),
+  // Loop around U and C
+  ...chain('m2', 'u1', 'u2', 'u3'),
+  // Middle walkway
+  ...chain('c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9'),
+  // South walkway
+  ...chain('s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9'),
+  // J to X, then across the parking to the Nodo
+  ...chain('m8', 'e1'),
+  ...chain('m7', 'e2', 'c9', 'e3', 'e4', 'e5', 'e6', 'e7'),
+  // Cross walkways
+  ...chain('m2', 'c2'),
+  ...chain('m4', 'c6'),
+  ...chain('c4', 's6'),
+  ...chain('c7', 's8'),
+  // Inner street
+  ...chain('x1', 'r1', 'r2', 'm1', 'c1', 's2'),
+  // B and L
+  ...chain('s1', 'b0', 'l1', 'l2', 'l3'),
+  // Building entrances
+  edge('b1', 'b0'),
+  edge('b2', 'l3'),
+  edge('b3', 'u2'),
+  edge('b4', 'm3'),
+  edge('b5', 'm5'),
+  edge('b6', 'm6'),
+  edge('b7', 'e1'),
+  edge('b8', 'c5'),
+  edge('b9', 'c8'),
+  edge('b10', 'e2'),
+  edge('b11', 's3'),
+  edge('b12', 's4'),
+  edge('b13', 's7'),
+  edge('b14', 's9'),
+  edge('b15', 'e3'),
+  edge('b16', 's5'),
+  edge('b17', 'e7'),
+  edge('b18', 'x1'),
+  edge('b5', 'u3'),
+  edge('b12', 'c3'),
+  edge('b14', 'e4'),
 ];
 
-// GPS reference points measured on campus.
-// G, L, J give best spread; used for affine GPS → pixel transform.
+// Real-world center of each building, read from Google Maps satellite view.
+// Keyed by building id.
+export const BUILDING_GPS: Record<number, GpsCoordinates> = {
+  1: { latitude: 32.6202, longitude: -115.398787 }, // B
+  2: { latitude: 32.620833, longitude: -115.398611 }, // L
+  3: { latitude: 32.621565, longitude: -115.3965 }, // U
+  4: { latitude: 32.621164, longitude: -115.396295 }, // C
+  5: { latitude: 32.62113, longitude: -115.395843 }, // G
+  6: { latitude: 32.620996, longitude: -115.395368 }, // I
+  7: { latitude: 32.621179, longitude: -115.394782 }, // J
+  8: { latitude: 32.620734, longitude: -115.396207 }, // F
+  9: { latitude: 32.62067, longitude: -115.395374 }, // E
+  10: { latitude: 32.620818, longitude: -115.39487 }, // H
+  11: { latitude: 32.620314, longitude: -115.397221 }, // A
+  12: { latitude: 32.620398, longitude: -115.396588 }, // V
+  13: { latitude: 32.620314, longitude: -115.395925 }, // Q
+  14: { latitude: 32.620175, longitude: -115.395356 }, // M
+  15: { latitude: 32.620437, longitude: -115.394829 }, // X
+  16: { latitude: 32.620002, longitude: -115.396471 }, // D
+  17: { latitude: 32.620116, longitude: -115.393216 }, // Nodo
+  18: { latitude: 32.621886, longitude: -115.397919 }, // Extra
+};
+
+// Open areas and unlabeled modules, so the location is also right away from
+// the labeled buildings. The
+// basketball courts east of H are left out on purpose: the illustration draws
+// them north of their real place, and using them would fold the map.
+const LANDMARK_REFERENCES: GpsReference[] = [
+  // Soccer field, center
+  {
+    gps: { latitude: 32.622064, longitude: -115.394969 },
+    pixel: { x: 5207, y: 2265 },
+  },
+  // Soccer field, NW corner
+  {
+    gps: { latitude: 32.622563, longitude: -115.395356 },
+    pixel: { x: 4486, y: 2137 },
+  },
+  // Soccer field, SW corner
+  {
+    gps: { latitude: 32.621575, longitude: -115.395374 },
+    pixel: { x: 5381, y: 2741 },
+  },
+  // Court next to G
+  {
+    gps: { latitude: 32.621278, longitude: -115.395562 },
+    pixel: { x: 5146, y: 3076 },
+  },
+  // East parking, west half
+  {
+    gps: { latitude: 32.619983, longitude: -115.394711 },
+    pixel: { x: 7551, y: 4111 },
+  },
+  // East parking, east half
+  {
+    gps: { latitude: 32.619983, longitude: -115.394096 },
+    pixel: { x: 8390, y: 3608 },
+  },
+  // Parking south of A
+  {
+    gps: { latitude: 32.619968, longitude: -115.397221 },
+    pixel: { x: 4967, y: 5230 },
+  },
+  // Parking across from A
+  {
+    gps: { latitude: 32.620017, longitude: -115.397937 },
+    pixel: { x: 4184, y: 5666 },
+  },
+  // Central parking, north
+  {
+    gps: { latitude: 32.621229, longitude: -115.397321 },
+    pixel: { x: 3597, y: 4279 },
+  },
+  // Central parking, south
+  {
+    gps: { latitude: 32.620808, longitude: -115.397321 },
+    pixel: { x: 4038, y: 4542 },
+  },
+  // West baseball field
+  {
+    gps: { latitude: 32.621589, longitude: -115.399156 },
+    pixel: { x: 1080, y: 4995 },
+  },
+  // North baseball field
+  {
+    gps: { latitude: 32.622845, longitude: -115.396359 },
+    pixel: { x: 2114, y: 2825 },
+  },
+  // Northeast baseball field
+  {
+    gps: { latitude: 32.623092, longitude: -115.395216 },
+    pixel: { x: 2981, y: 2316 },
+  },
+  // Dirt lot north of the west field
+  {
+    gps: { latitude: 32.622845, longitude: -115.398441 },
+    pixel: { x: 1421, y: 4111 },
+  },
+  // CESA modules, east end
+  {
+    gps: { latitude: 32.621965, longitude: -115.396072 },
+    pixel: { x: 3641, y: 2936 },
+  },
+  // CESA modules, west end
+  {
+    gps: { latitude: 32.622015, longitude: -115.397256 },
+    pixel: { x: 2718, y: 3440 },
+  },
+  // CESA modules, L-shaped one
+  {
+    gps: { latitude: 32.621718, longitude: -115.397256 },
+    pixel: { x: 3300, y: 3876 },
+  },
+];
+
+// Control points for the GPS → pixel transform: the map is an illustration that
+// is not to scale, so a few points are not enough.
 export const GPS_REFERENCE_POINTS: GpsReference[] = [
-  {
-    gps: { latitude: 32.62112444228933, longitude: -115.39584426734908 },
-    pixel: { x: 5063, y: 3291 },
-  }, // Edificio G
-  {
-    gps: { latitude: 32.62081664960056, longitude: -115.39860642943313 },
-    pixel: { x: 2196, y: 5317 },
-  }, // Edificio L
-  {
-    gps: { latitude: 32.621167010910185, longitude: -115.39477491078955 },
-    pixel: { x: 6365, y: 2291 },
-  }, // Edificio J
+  ...BUILDINGS.map((b) => ({ gps: BUILDING_GPS[b.id], pixel: b.position })),
+  ...LANDMARK_REFERENCES,
 ];

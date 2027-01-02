@@ -1,6 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
+import { refreshNotifications } from '../../hooks/useNotifications';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
+
+jest.mock('../../hooks/useNotifications', () => ({
+  refreshNotifications: jest.fn(),
+}));
 
 let mockIsDevice = true;
 let mockPlatformOS: 'ios' | 'android' = 'ios';
@@ -70,7 +76,7 @@ describe('usePushNotifications', () => {
     mockIsDevice = false;
     mockGetPermissions.mockResolvedValueOnce({ status: 'granted' });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBeNull();
@@ -83,7 +89,7 @@ describe('usePushNotifications', () => {
     mockGetPermissions.mockResolvedValueOnce({ status: 'undetermined' });
     mockRequestPermissions.mockResolvedValueOnce({ status: 'denied' });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBeNull();
@@ -97,7 +103,7 @@ describe('usePushNotifications', () => {
       data: 'ExponentPushToken[test-token]',
     });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBe(
@@ -117,7 +123,7 @@ describe('usePushNotifications', () => {
       data: 'ExponentPushToken[test-token]',
     });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBe(
@@ -137,7 +143,7 @@ describe('usePushNotifications', () => {
       data: 'ExponentPushToken[fallback-token]',
     });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBe(
@@ -158,7 +164,7 @@ describe('usePushNotifications', () => {
       data: 'ExponentPushToken[android-token]',
     });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBe(
@@ -169,6 +175,7 @@ describe('usePushNotifications', () => {
 
     expect(mockSetNotificationChannel).toHaveBeenCalledWith('default', {
       name: 'default',
+      // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#FF231F7C',
@@ -182,7 +189,7 @@ describe('usePushNotifications', () => {
 
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(warnSpy).toHaveBeenCalledWith(
@@ -208,7 +215,7 @@ describe('usePushNotifications', () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBeNull();
@@ -229,7 +236,7 @@ describe('usePushNotifications', () => {
 
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBeNull();
@@ -251,7 +258,7 @@ describe('usePushNotifications', () => {
       .mockResolvedValueOnce({ data: 'ExponentPushToken[token-1]' })
       .mockResolvedValueOnce({ data: 'ExponentPushToken[token-2]' });
 
-    const { result } = renderHook(() => usePushNotifications());
+    const { result } = await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBe('ExponentPushToken[token-1]');
@@ -260,8 +267,8 @@ describe('usePushNotifications', () => {
     const mockAppState = jest.requireMock('react-native').AppState;
     const changeCallback = mockAppState.addEventListener.mock.calls[0][1];
 
-    act(() => changeCallback('background'));
-    act(() => changeCallback('active'));
+    await act(() => changeCallback('background'));
+    await act(() => changeCallback('active'));
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBe('ExponentPushToken[token-2]');
@@ -270,13 +277,40 @@ describe('usePushNotifications', () => {
     expect(mockGetPermissions).toHaveBeenCalledTimes(2);
   });
 
+  it('refreshes the in-app list on receive, tap and return to foreground', async () => {
+    mockGetPermissions.mockResolvedValue({ status: 'denied' });
+    mockRequestPermissions.mockResolvedValue({ status: 'denied' });
+    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    await renderHook(() => usePushNotifications());
+
+    const firstCallback = (fn: unknown, arg = 0) =>
+      (fn as jest.Mock).mock.calls[0][arg];
+    const request = { identifier: 'n' };
+
+    firstCallback(Notifications.addNotificationReceivedListener)({ request });
+    expect(refreshNotifications).toHaveBeenCalledTimes(1);
+
+    firstCallback(Notifications.addNotificationResponseReceivedListener)({
+      notification: { request },
+    });
+    expect(refreshNotifications).toHaveBeenCalledTimes(2);
+
+    const onAppState = firstCallback(AppState.addEventListener, 1);
+    await act(async () => {
+      onAppState('background');
+      onAppState('active');
+    });
+    expect(refreshNotifications).toHaveBeenCalledTimes(3);
+    logSpy.mockRestore();
+  });
+
   it('logs received notification identifier in dev mode', async () => {
     mockGetPermissions.mockResolvedValueOnce({ status: 'granted' });
     mockGetToken.mockResolvedValueOnce({ data: 'ExponentPushToken[test]' });
 
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
 
-    renderHook(() => usePushNotifications());
+    await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(Notifications.addNotificationReceivedListener).toHaveBeenCalled();
@@ -299,7 +333,7 @@ describe('usePushNotifications', () => {
 
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
 
-    renderHook(() => usePushNotifications());
+    await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(
@@ -324,7 +358,7 @@ describe('usePushNotifications', () => {
       data: 'ExponentPushToken[test-token]',
     });
 
-    renderHook(() => usePushNotifications());
+    await renderHook(() => usePushNotifications());
 
     await waitFor(() => {
       expect(mockSetNotificationHandler).toHaveBeenCalledTimes(1);
@@ -340,7 +374,7 @@ describe('usePushNotifications', () => {
   });
 
   it('disables notification presentation when hook is disabled', async () => {
-    const { result } = renderHook(() => usePushNotifications(false));
+    const { result } = await renderHook(() => usePushNotifications(false));
 
     await waitFor(() => {
       expect(result.current.expoPushToken).toBeNull();

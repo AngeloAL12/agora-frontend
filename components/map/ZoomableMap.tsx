@@ -2,12 +2,14 @@ import React, { forwardRef, useImperativeHandle } from 'react';
 import { Dimensions, Image, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 
 import { MAP_HEIGHT, MAP_WIDTH } from '@/constants/mapData';
+import type { MapPosition } from '@/types/map';
 
 const mapSource = require('@/assets/map/map.webp');
 
@@ -22,11 +24,16 @@ export const DISPLAY_W = DISPLAY_H * MAP_ASPECT;
 const MAP_LEFT = (SCREEN_W - DISPLAY_W) / 2;
 const MAP_TOP = (SCREEN_H - DISPLAY_H) / 2;
 
-const MIN_SCALE = 1;
+// Below 1 so that longer routes fit; the map still covers the screen height.
+const MIN_SCALE = SCREEN_H / DISPLAY_H;
 const MAX_SCALE = 5;
 
 // Extra pixels of freedom past the map edge (shows the map background colour).
 const PAN_SLACK = 80;
+
+// Closest zoom and margin (screen pixels) when fitting points.
+const MAX_FIT_SCALE = 2.5;
+const FIT_MARGIN = 30;
 
 // Maximum translation so the map can overscroll by PAN_SLACK pixels.
 // Animated.View is screen-sized; React Native scales around its center.
@@ -50,14 +57,23 @@ export interface ZoomableMapRef {
   zoomIn: () => void;
   zoomOut: () => void;
   focusOnPoint: (mapX: number, mapY: number, targetScale?: number) => void;
+  // Shows all the points inside the area left free by the given insets, or
+  // the first one when they are too far apart.
+  fitPoints: (
+    points: MapPosition[],
+    insets: { top: number; bottom: number },
+    maxScale?: number,
+  ) => void;
 }
 
 interface ZoomableMapProps {
   children?: React.ReactNode;
+  // The user moved or zoomed the map with a gesture
+  onUserMove?: () => void;
 }
 
 const ZoomableMap = forwardRef<ZoomableMapRef, ZoomableMapProps>(
-  ({ children }, ref) => {
+  ({ children, onUserMove }, ref) => {
     // Live transform values
     const scale = useSharedValue(1);
     const tx = useSharedValue(0);
@@ -115,6 +131,42 @@ const ZoomableMap = forwardRef<ZoomableMapRef, ZoomableMapProps>(
         savedTx.value = c.x;
         savedTy.value = c.y;
       },
+      fitPoints: (points, insets, maxScale = MAX_FIT_SCALE) => {
+        if (points.length === 0) return;
+        const xs = points.map((p) => MAP_LEFT + (p.x / MAP_WIDTH) * DISPLAY_W);
+        const ys = points.map((p) => MAP_TOP + (p.y / MAP_HEIGHT) * DISPLAY_H);
+        const minX = Math.min(...xs);
+        const maxX = Math.max(...xs);
+        const minY = Math.min(...ys);
+        const maxY = Math.max(...ys);
+
+        const freeW = SCREEN_W - 2 * FIT_MARGIN;
+        const freeH = SCREEN_H - insets.top - insets.bottom - 2 * FIT_MARGIN;
+        const fitScale = Math.min(
+          maxScale,
+          freeW / Math.max(1, maxX - minX),
+          freeH / Math.max(1, maxY - minY),
+        );
+        const fits = fitScale >= MIN_SCALE;
+        const newScale = fits ? fitScale : 1;
+        const centerX = fits ? (minX + maxX) / 2 : xs[0];
+        const centerY = fits ? (minY + maxY) / 2 : ys[0];
+
+        const c = clampPt(
+          newScale * (SCREEN_W / 2 - centerX),
+          newScale * (SCREEN_H / 2 - centerY) +
+            (insets.top - insets.bottom) / 2,
+          newScale,
+        );
+
+        scale.value = withTiming(newScale, { duration: 350 });
+        tx.value = withTiming(c.x, { duration: 350 });
+        ty.value = withTiming(c.y, { duration: 350 });
+
+        savedScale.value = newScale;
+        savedTx.value = c.x;
+        savedTy.value = c.y;
+      },
     }));
 
     // ── Pinch: incremental formula so clamped frames apply d=1 (no jitter) ──
@@ -122,6 +174,7 @@ const ZoomableMap = forwardRef<ZoomableMapRef, ZoomableMapProps>(
     // When scale is clamped, d = newScale/scale = 1 → pure pan, zero oscillation.
     const pinchGesture = Gesture.Pinch()
       .onStart((e) => {
+        if (onUserMove) runOnJS(onUserMove)();
         prevEScale.value = 1;
         prevFocalX.value = e.focalX;
         prevFocalY.value = e.focalY;
@@ -176,6 +229,9 @@ const ZoomableMap = forwardRef<ZoomableMapRef, ZoomableMapProps>(
       .minPointers(1)
       .maxPointers(1)
       .minDistance(10)
+      .onStart(() => {
+        if (onUserMove) runOnJS(onUserMove)();
+      })
       .onUpdate((e) => {
         const c = clampPt(
           savedTx.value + e.translationX,
@@ -194,6 +250,7 @@ const ZoomableMap = forwardRef<ZoomableMapRef, ZoomableMapProps>(
     const doubleTap = Gesture.Tap()
       .numberOfTaps(2)
       .onEnd((e) => {
+        if (onUserMove) runOnJS(onUserMove)();
         if (scale.value > 1.5) {
           scale.value = withTiming(1, { duration: 300 });
           tx.value = withTiming(0, { duration: 300 });

@@ -1,4 +1,4 @@
-import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 
@@ -37,19 +37,18 @@ function createProps(routeNames: string[]): BottomTabBarProps {
     name,
   }));
 
-  const emit = jest.fn(() => ({ defaultPrevented: false }));
-  const navigate = jest.fn();
+  const emit = jest.fn(({ type, target }) => ({
+    type,
+    target,
+    defaultPrevented: false,
+    preventDefault: jest.fn(),
+  }));
+  const navigateToTab = jest.fn();
 
   return {
     state: {
-      key: 'tab-state',
       index: 0,
-      routeNames,
       routes,
-      type: 'tab',
-      stale: false,
-      history: [],
-      preloadedRouteKeys: [],
     },
     descriptors: Object.fromEntries(
       routes.map((route) => [
@@ -71,35 +70,33 @@ function createProps(routeNames: string[]): BottomTabBarProps {
                         : route.name,
           },
           route,
-          navigation: {} as unknown as BottomTabBarProps['navigation'],
+          navigation: {},
           render: jest.fn(),
         },
       ]),
     ) as unknown as BottomTabBarProps['descriptors'],
-    navigation: {
-      emit,
-      navigate,
-    } as unknown as BottomTabBarProps['navigation'],
+    emitter: { emit: emit as BottomTabBarProps['emitter']['emit'] },
+    navigateToTab,
     insets: { top: 0, right: 0, bottom: 0, left: 0 },
   };
 }
 
 describe('FloatingTabBar', () => {
-  it('navigates when a tab is pressed', () => {
+  it('navigates when a tab is pressed', async () => {
     const props = createProps(['map', 'complaints', 'ia', 'clubs', 'profile']);
-    const { getByRole } = render(<FloatingTabBar {...props} />);
+    const { getByRole } = await render(<FloatingTabBar {...props} />);
 
-    fireEvent.press(getByRole('tab', { name: 'Quejas' }));
+    await fireEvent.press(getByRole('tab', { name: 'Quejas' }));
 
-    expect(props.navigation.emit).toHaveBeenCalledWith(
+    expect(props.emitter.emit).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'tabPress', target: 'complaints-key' }),
     );
-    expect(props.navigation.navigate).toHaveBeenCalledWith('complaints');
+    expect(props.navigateToTab).toHaveBeenCalledWith('complaints-key');
   });
 
-  it('uses friendly accessibility labels and selected state', () => {
+  it('uses friendly accessibility labels and selected state', async () => {
     const props = createProps(['map', 'complaints', 'ia', 'clubs', 'profile']);
-    const { getByRole } = render(<FloatingTabBar {...props} />);
+    const { getByRole } = await render(<FloatingTabBar {...props} />);
 
     const mapTab = getByRole('tab', { name: 'Mapa' });
     const profileTab = getByRole('tab', { name: 'Perfil' });
@@ -109,7 +106,7 @@ describe('FloatingTabBar', () => {
     expect(mapTab.props.accessibilityState).toEqual({ selected: true });
   });
 
-  it('renders even if a route icon is not mapped', () => {
+  it('renders even if a route icon is not mapped', async () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const props = createProps([
       'map',
@@ -120,9 +117,19 @@ describe('FloatingTabBar', () => {
       'extra',
     ]);
 
-    const { getByRole } = render(<FloatingTabBar {...props} />);
+    const { getByRole } = await render(<FloatingTabBar {...props} />);
 
     expect(getByRole('tab', { name: 'extra' })).toBeTruthy();
     warnSpy.mockRestore();
+  });
+
+  it('becomes a side bar when the system reserves a strip there', async () => {
+    const props = createProps(['map', 'complaints']);
+    props.insets = { top: 0, right: 84, bottom: 34, left: 0 };
+    const { getByRole, toJSON } = await render(<FloatingTabBar {...props} />);
+
+    expect(toJSON()).toHaveStyle({ right: 21, width: 54 });
+    await fireEvent.press(getByRole('tab', { name: 'Quejas' }));
+    expect(props.navigateToTab).toHaveBeenCalledWith('complaints-key');
   });
 });
