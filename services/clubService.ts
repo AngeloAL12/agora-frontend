@@ -10,6 +10,7 @@ import {
   PostComment,
 } from '@/types/club';
 import { apiRequest } from './api';
+import { toUploadPart } from '@/utils/uploadPart';
 
 export const getAllClubs = (token?: string): Promise<ClubResponse[]> =>
   apiRequest({ method: 'GET', path: '/clubs', token });
@@ -175,11 +176,14 @@ export const createClubPost = (
   const formData = new FormData();
   formData.append('content', content);
   images.forEach((asset) => {
-    formData.append('images', {
-      uri: asset.uri,
-      name: asset.fileName ?? `photo_${Date.now()}.jpg`,
-      type: asset.mimeType ?? 'image/jpeg',
-    } as unknown as Blob);
+    formData.append(
+      'images',
+      toUploadPart({
+        uri: asset.uri,
+        name: asset.fileName ?? `photo_${Date.now()}.jpg`,
+        type: asset.mimeType ?? 'image/jpeg',
+      }),
+    );
   });
   return apiRequest({
     method: 'POST',
