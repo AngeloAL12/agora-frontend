@@ -16,7 +16,7 @@ import { joinClub } from '@/services/clubService';
 import { ClubResponse } from '@/types/club';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useIsFocused } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
@@ -32,6 +32,7 @@ import {
 } from 'react-native-safe-area-context';
 
 export default function ClubsScreen() {
+  const isFocused = useIsFocused();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { bottomSpace, header } = useTabBarLayout();
@@ -93,7 +94,12 @@ export default function ClubsScreen() {
   const fabBottom = insets.bottom + bottomSpace + 18;
 
   if (loading && !refreshing) {
-    return <CustomLoadingScreen message="Conectando con Agora..." />;
+    return (
+      <CustomLoadingScreen
+        message="Conectando con Agora..."
+        showStatusBar={isFocused}
+      />
+    );
   }
 
   return (

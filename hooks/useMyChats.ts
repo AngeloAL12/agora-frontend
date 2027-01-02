@@ -61,10 +61,7 @@ export function useMyChats() {
     [authRequest],
   );
 
-  useEffect(() => {
-    fetchChats();
-  }, [fetchChats]);
-
+  // Fetch on focus, not on mount: tabs mount before they are visited
   useFocusEffect(
     useCallback(() => {
       fetchChats(true);
