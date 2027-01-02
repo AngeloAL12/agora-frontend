@@ -1,6 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
+import { refreshNotifications } from '../../hooks/useNotifications';
 import { usePushNotifications } from '../../hooks/usePushNotifications';
+
+jest.mock('../../hooks/useNotifications', () => ({
+  refreshNotifications: jest.fn(),
+}));
 
 let mockIsDevice = true;
 let mockPlatformOS: 'ios' | 'android' = 'ios';
@@ -269,6 +275,33 @@ describe('usePushNotifications', () => {
     });
 
     expect(mockGetPermissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes the in-app list on receive, tap and return to foreground', async () => {
+    mockGetPermissions.mockResolvedValue({ status: 'denied' });
+    mockRequestPermissions.mockResolvedValue({ status: 'denied' });
+    const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+    await renderHook(() => usePushNotifications());
+
+    const firstCallback = (fn: unknown, arg = 0) =>
+      (fn as jest.Mock).mock.calls[0][arg];
+    const request = { identifier: 'n' };
+
+    firstCallback(Notifications.addNotificationReceivedListener)({ request });
+    expect(refreshNotifications).toHaveBeenCalledTimes(1);
+
+    firstCallback(Notifications.addNotificationResponseReceivedListener)({
+      notification: { request },
+    });
+    expect(refreshNotifications).toHaveBeenCalledTimes(2);
+
+    const onAppState = firstCallback(AppState.addEventListener, 1);
+    await act(async () => {
+      onAppState('background');
+      onAppState('active');
+    });
+    expect(refreshNotifications).toHaveBeenCalledTimes(3);
+    logSpy.mockRestore();
   });
 
   it('logs received notification identifier in dev mode', async () => {

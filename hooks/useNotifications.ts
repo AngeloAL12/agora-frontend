@@ -22,6 +22,14 @@ export function clearNotificationsCache() {
   notificationsCache.clear();
 }
 
+const refreshListeners = new Set<() => void>();
+
+// Drops every cached list and silently reloads the ones currently mounted.
+export function refreshNotifications() {
+  clearNotificationsCache();
+  refreshListeners.forEach((listener) => listener());
+}
+
 export function useNotifications(
   token: string | null,
   category?: NotificationCategory,
@@ -39,8 +47,12 @@ export function useNotifications(
     new Map(),
   );
 
+  // Overlapping requests: never let an older response overwrite a newer one
+  const lastRequestId = useRef(0);
+  const lastAppliedId = useRef(0);
+
   const fetchNotifications = useCallback(
-    async (force = false) => {
+    async (force = false, silent = false) => {
       if (!token) return;
 
       // Serve from cache unless this is a forced refresh
@@ -50,24 +62,31 @@ export function useNotifications(
         return;
       }
 
-      setLoading(true);
-      setError(null);
+      const requestId = ++lastRequestId.current;
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       try {
         const data = await getNotifications(token, {
           limit,
           offset: 0,
           category,
         });
+        if (requestId < lastAppliedId.current) return;
+        lastAppliedId.current = requestId;
         notificationsCache.set(key, data.items);
         setNotifications(data.items);
+        setError(null);
       } catch (err) {
+        if (silent) return; // keep showing the current list
         setError(
           err instanceof Error
             ? err.message
             : 'No se pudieron cargar las notificaciones.',
         );
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     },
     [token, limit, category, key],
@@ -107,6 +126,14 @@ export function useNotifications(
 
   useEffect(() => {
     void fetchNotifications();
+  }, [fetchNotifications]);
+
+  useEffect(() => {
+    const listener = () => void fetchNotifications(true, true);
+    refreshListeners.add(listener);
+    return () => {
+      refreshListeners.delete(listener);
+    };
   }, [fetchNotifications]);
 
   // Clear pending timers on unmount
