@@ -4,7 +4,7 @@ import { NotificationsProvider } from '@/context/NotificationsContext';
 import { useAppFonts } from '@/hooks/useFonts';
 import { useNotificationsPreference } from '@/hooks/useNotificationsPreference';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
-import { savePushToken } from '@/services/authService';
+import { deletePushToken, savePushToken } from '@/services/authService';
 import { NoInternetModal } from '@/components/NoInternetModal';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { Stack } from 'expo-router';
@@ -17,24 +17,41 @@ SplashScreen.preventAutoHideAsync();
 
 function AppContent() {
   const { token, refreshToken, setTokens, logout } = useAuth();
-  const { notificationsEnabled } = useNotificationsPreference();
-  const { expoPushToken } = usePushNotifications(notificationsEnabled);
+  const { notificationsEnabled, isLoading } = useNotificationsPreference();
+  // Wait for the stored preference so a disabled user is never registered
+  const pushEnabled = !isLoading && notificationsEnabled;
+  const { expoPushToken } = usePushNotifications(pushEnabled);
 
   useEffect(() => {
-    if (token && expoPushToken) {
-      savePushToken(expoPushToken, token, {
-        refreshToken: refreshToken ?? undefined,
-        onTokenRefreshed: (newAccess, newRefresh) => {
-          setTokens(newAccess, newRefresh).catch(() => {});
-        },
-        onRefreshFailed: () => {
-          logout().catch(() => {});
-        },
-      }).catch(() => {
-        // silent — push token registration is non-critical
-      });
-    }
-  }, [token, expoPushToken, refreshToken, setTokens, logout]);
+    if (!token || isLoading) return;
+    if (notificationsEnabled && !expoPushToken) return;
+
+    const options = {
+      refreshToken: refreshToken ?? undefined,
+      onTokenRefreshed: (newAccess: string, newRefresh: string) => {
+        setTokens(newAccess, newRefresh).catch(() => {});
+      },
+      onRefreshFailed: () => {
+        logout().catch(() => {});
+      },
+    };
+    const request =
+      notificationsEnabled && expoPushToken
+        ? savePushToken(expoPushToken, token, options)
+        : deletePushToken(token, options);
+
+    request.catch(() => {
+      // silent — push token registration is non-critical
+    });
+  }, [
+    token,
+    expoPushToken,
+    refreshToken,
+    setTokens,
+    logout,
+    notificationsEnabled,
+    isLoading,
+  ]);
 
   return (
     <LikesProvider>

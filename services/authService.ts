@@ -69,6 +69,18 @@ export async function savePushToken(
   });
 }
 
+export async function deletePushToken(
+  accessToken: string,
+  opts?: AuthOptions,
+): Promise<void> {
+  await apiRequest<{ message: string }>({
+    method: 'DELETE',
+    path: '/push-token',
+    token: accessToken,
+    ...opts,
+  });
+}
+
 export async function updateMyCareer(
   careerId: number,
   accessToken: string,

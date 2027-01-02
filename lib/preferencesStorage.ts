@@ -86,6 +86,17 @@ export async function readPreferences(): Promise<AppPreferences | null> {
   }
 }
 
+type PreferencesListener = (preferences: AppPreferences) => void;
+
+const preferencesListeners = new Set<PreferencesListener>();
+
+export function subscribeToPreferences(listener: PreferencesListener) {
+  preferencesListeners.add(listener);
+  return () => {
+    preferencesListeners.delete(listener);
+  };
+}
+
 export async function savePreferences(
   preferences: AppPreferences,
 ): Promise<void> {
@@ -97,6 +108,7 @@ export async function savePreferences(
     PREFS_FILE_URI,
     JSON.stringify(preferences),
   );
+  preferencesListeners.forEach((listener) => listener(preferences));
 }
 
 export async function markOnboardingSeen(): Promise<void> {
