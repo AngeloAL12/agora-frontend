@@ -30,6 +30,7 @@ export type ModerationDecision =
   | 'REMOVE_CONTENT'
   | 'SUSPEND_USER'
   | 'REMOVE_AND_SUSPEND'
+  | 'RESOLVE'
   | 'DISMISS';
 
 const DECISIONS: {
@@ -59,6 +60,11 @@ const DECISIONS: {
     label: 'Retirar y suspender',
     description: 'Aplica ambas medidas inmediatamente.',
     dangerous: true,
+  },
+  {
+    value: 'RESOLVE',
+    label: 'Marcar como atendida',
+    description: 'Resuelve el caso después de revisar la respuesta.',
   },
   {
     value: 'DISMISS',
@@ -125,7 +131,9 @@ const ModerationDecisionSheet = React.forwardRef<
         </View>
 
         <View style={styles.snapshotBox}>
-          <Text style={styles.author}>{report.reported_user_name}</Text>
+          <Text style={styles.author}>
+            {report.reported_user_name ?? 'Asistente de IA'}
+          </Text>
           <Text style={styles.snapshot}>{report.content_snapshot}</Text>
           {report.details ? (
             <Text style={styles.details}>Contexto: {report.details}</Text>
@@ -186,7 +194,13 @@ const ModerationDecisionSheet = React.forwardRef<
           <>
             <Text style={styles.sectionLabel}>DECISIÓN ADMINISTRATIVA</Text>
             <View style={styles.decisions}>
-              {DECISIONS.map((item) => {
+              {DECISIONS.filter(
+                // Una respuesta de IA no tiene contenido que retirar ni autor.
+                (item) =>
+                  report.target_type === 'AI_MESSAGE'
+                    ? ['IN_REVIEW', 'RESOLVE', 'DISMISS'].includes(item.value)
+                    : item.value !== 'RESOLVE',
+              ).map((item) => {
                 const selected = decision === item.value;
                 return (
                   <Pressable

@@ -20,6 +20,7 @@ export const CONTENT_TARGET_LABELS: Record<ContentTargetType, string> = {
   POST: 'Publicación',
   COMMENT: 'Comentario',
   MESSAGE: 'Mensaje',
+  AI_MESSAGE: 'Respuesta de IA',
 };
 
 export const CONTENT_ACTION_LABELS: Record<ModerationAction, string> = {

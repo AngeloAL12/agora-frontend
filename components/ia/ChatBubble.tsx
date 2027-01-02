@@ -64,7 +64,7 @@ export const ChatBubble = React.memo(function ChatBubble({
             onLongPress={onMessageLongPress}
             accessible={Boolean(onMessageLongPress)}
             accessibilityRole={onMessageLongPress ? 'button' : undefined}
-            accessibilityLabel={`Mensaje de ${senderName ?? 'usuario'}: ${message}`}
+            accessibilityLabel={`Mensaje de ${senderName ?? 'Bufi'}: ${message}`}
             accessibilityHint={
               onMessageLongPress
                 ? 'Mantén presionado para ver opciones del mensaje'

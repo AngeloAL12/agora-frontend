@@ -46,6 +46,7 @@ interface UseChatReturn {
   handleSuggestedQuestion: (text: string) => void;
   clearError: () => void;
   clearMessages: () => void;
+  removeMessage: (id: string) => void;
 }
 
 export function useChat(): UseChatReturn {
@@ -229,6 +230,13 @@ export function useChat(): UseChatReturn {
     setChatError(null);
   };
 
+  const removeMessage = (id: string) => {
+    const index = sessionMessages.findIndex((message) => message.id === id);
+    if (index === -1) return;
+    sessionMessages.splice(index, 1);
+    setMessages([...sessionMessages]);
+  };
+
   return {
     messages,
     input,
@@ -240,5 +248,6 @@ export function useChat(): UseChatReturn {
     handleSuggestedQuestion,
     clearError,
     clearMessages,
+    removeMessage,
   };
 }
