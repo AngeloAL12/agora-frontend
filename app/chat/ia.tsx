@@ -26,6 +26,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import SuccessBottomSheet from '@/components/SuccessBottomSheet';
 import MessageActionsSheet from '@/components/contentSafety/MessageActionsSheet';
 import ReportContentSheet from '@/components/contentSafety/ReportContentSheet';
+import { AiConsentCard } from '@/components/ia/AiConsentCard';
 import { ChatBubble } from '@/components/ia/ChatBubble';
 import { ChatInput } from '@/components/ia/ChatInput';
 import { SuggestedQuestionsSection } from '@/components/ia/SuggestedQuestionsSection';
@@ -33,6 +34,7 @@ import { TypingIndicator } from '@/components/ia/TypingIndicator';
 import { WelcomeSection } from '@/components/ia/WelcomeSection';
 import { colors, palette, typography } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
+import { useAiConsent } from '@/hooks/useAiConsent';
 import { Message, useChat } from '@/hooks/useChat';
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
@@ -70,6 +72,8 @@ export default function IaChatScreen() {
     removeMessage,
   } = useChat();
   const { token } = useAuth();
+  const { status: consent, accept: acceptConsent } = useAiConsent();
+  const hasConsent = consent === 'granted';
   const messageActionsSheetRef = useRef<BottomSheetModal>(null);
   const reportSheetRef = useRef<BottomSheetModal>(null);
   const reportSuccessSheetRef = useRef<BottomSheetModal>(null);
@@ -183,11 +187,18 @@ export default function IaChatScreen() {
         <SuggestedQuestionsSection
           questions={SUGGESTED_QUESTIONS}
           onQuestionPress={handleSuggestedQuestion}
-          visible={messages.length === 0}
+          visible={hasConsent && messages.length === 0}
         />
 
         <View style={styles.chatSection}>
           <ChatBubble sender="assistant" message={WELCOME_MESSAGE} />
+
+          {consent === 'needed' ? (
+            <AiConsentCard
+              onAccept={() => void acceptConsent()}
+              onDecline={() => router.push('/(tabs)/messages')}
+            />
+          ) : null}
 
           {token && messages.some((msg) => msg.sender === 'assistant') ? (
             <View style={styles.gestureHint}>
@@ -243,20 +254,22 @@ export default function IaChatScreen() {
         </View>
       </ScrollView>
 
-      <View
-        style={[
-          styles.inputContainer,
-          { position: 'absolute', bottom: paddingBottom, left: 0, right: 0 },
-        ]}
-        onLayout={(e) => setChatInputHeight(e.nativeEvent.layout.height)}
-      >
-        <ChatInput
-          value={input}
-          onChangeText={setInput}
-          onSend={() => handleSend()}
-          onAttach={clearMessages}
-        />
-      </View>
+      {hasConsent ? (
+        <View
+          style={[
+            styles.inputContainer,
+            { position: 'absolute', bottom: paddingBottom, left: 0, right: 0 },
+          ]}
+          onLayout={(e) => setChatInputHeight(e.nativeEvent.layout.height)}
+        >
+          <ChatInput
+            value={input}
+            onChangeText={setInput}
+            onSend={() => handleSend()}
+            onAttach={clearMessages}
+          />
+        </View>
+      ) : null}
     </View>
   );
 
