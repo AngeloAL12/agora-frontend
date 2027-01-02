@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useRouter, useIsFocused } from 'expo-router';
 import React, {
   useCallback,
   useMemo,
@@ -27,6 +27,7 @@ import { useTabBarLayout } from '@/hooks/useTabBarLayout';
 import CustomLoadingScreen from '@/components/CustomLoadingScreen';
 
 export default function MessagesScreen() {
+  const isFocused = useIsFocused();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { bottomSpace, header } = useTabBarLayout();
@@ -89,7 +90,12 @@ export default function MessagesScreen() {
   };
 
   if (isLoading) {
-    return <CustomLoadingScreen message="Cargando mensajes..." />;
+    return (
+      <CustomLoadingScreen
+        message="Cargando mensajes..."
+        showStatusBar={isFocused}
+      />
+    );
   }
 
   return (

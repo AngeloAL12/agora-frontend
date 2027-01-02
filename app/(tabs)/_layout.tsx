@@ -28,7 +28,9 @@ export default function TabsLayout() {
         }
       />
       <Tabs
-        screenOptions={{ headerShown: false }}
+        // Mount every tab up front: mounting on the first visit cuts the
+        // tab bar animation and delays the screen
+        screenOptions={{ headerShown: false, lazy: false }}
         tabBar={(props) => <FloatingTabBar {...props} />}
       >
         <Tabs.Screen name="map" options={{ title: 'Mapa' }} />

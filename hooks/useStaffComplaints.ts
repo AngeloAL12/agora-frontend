@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 
 import { useAuth } from '@/context/AuthContext';
 import type { Complaint } from '@/hooks/useComplaints';
@@ -86,9 +87,16 @@ export function useStaffComplaints() {
     [buildPayload, token],
   );
 
-  useEffect(() => {
-    void fetchReports();
-  }, [fetchReports]);
+  // Fetch on the first focus, not on mount: tabs mount before they are visited.
+  // Later visits keep the loaded pages
+  const loadedWith = useRef<typeof fetchReports | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      if (loadedWith.current === fetchReports) return;
+      loadedWith.current = fetchReports;
+      void fetchReports();
+    }, [fetchReports]),
+  );
 
   const fetchNextPage = useCallback(async () => {
     if (!token || isFetchingMore.current || loadingMore) return;

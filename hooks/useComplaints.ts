@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useAuthRequest } from './useAuthRequest';
 
@@ -55,15 +56,18 @@ export const useComplaints = () => {
     [token, authRequest],
   );
 
-  useEffect(() => {
-    if (token) {
-      void fetchReports();
-    } else {
-      setReports([]);
-      setLoading(false);
-      setError(null);
-    }
-  }, [token, fetchReports]);
+  // Fetch on focus, not on mount: tabs mount before they are visited
+  useFocusEffect(
+    useCallback(() => {
+      if (token) {
+        void fetchReports();
+      } else {
+        setReports([]);
+        setLoading(false);
+        setError(null);
+      }
+    }, [token, fetchReports]),
+  );
 
   return { reports, loading, error, refetch: fetchReports };
 };
