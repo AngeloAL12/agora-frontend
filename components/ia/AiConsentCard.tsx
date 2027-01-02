@@ -15,13 +15,14 @@ export function AiConsentCard({ onAccept, onDecline }: AiConsentCardProps) {
     <View style={styles.card}>
       <Text style={styles.title}>Antes de usar Bufi</Text>
       <Text style={styles.text}>
-        Bufi usa Claude, una inteligencia artificial de Anthropic, que es un
-        proveedor externo.
+        Bufi usa Claude, una inteligencia artificial de Anthropic que funciona
+        en Amazon Web Services (AWS), un proveedor externo.
       </Text>
       <Text style={styles.text}>
         Para responderte, tus mensajes, la conversación reciente y los datos de
-        tu cuenta (nombre y correo) se envían a nuestro servidor y se comparten
-        con Anthropic. No escribas información sensible.
+        tu cuenta (nombre y correo) se envían a nuestro servidor, y lo necesario
+        para generar la respuesta se comparte con AWS. No escribas información
+        sensible.
       </Text>
       <Text
         style={styles.link}
