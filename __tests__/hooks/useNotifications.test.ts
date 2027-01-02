@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import {
   clearNotificationsCache,
+  refreshNotifications,
   useNotifications,
 } from '../../hooks/useNotifications';
 import { getNotifications } from '../../services/notificationsService';
@@ -111,6 +112,56 @@ describe('useNotifications', () => {
     });
 
     expect(mockGetNotifications).toHaveBeenCalledTimes(2);
+  });
+
+  it('silently reloads mounted lists on refreshNotifications', async () => {
+    mockGetNotifications.mockResolvedValueOnce({ items: [] });
+    const { result } = await renderHook(() => useNotifications('test-token'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let resolve: (v: unknown) => void;
+    mockGetNotifications.mockReturnValueOnce(
+      new Promise((res) => {
+        resolve = res;
+      }),
+    );
+    await act(async () => refreshNotifications());
+    expect(result.current.loading).toBe(false);
+
+    await act(async () => resolve!({ items: MOCK_ITEMS }));
+    expect(result.current.notifications).toEqual(MOCK_ITEMS);
+  });
+
+  it('keeps the current list when a silent refresh fails', async () => {
+    mockGetNotifications.mockResolvedValueOnce({ items: MOCK_ITEMS });
+    const { result } = await renderHook(() => useNotifications('test-token'));
+    await waitFor(() =>
+      expect(result.current.notifications).toEqual(MOCK_ITEMS),
+    );
+
+    mockGetNotifications.mockRejectedValueOnce(new Error('Network error'));
+    await act(async () => refreshNotifications());
+
+    expect(result.current.notifications).toEqual(MOCK_ITEMS);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('ignores an older response that arrives after a newer one', async () => {
+    let resolveOld: (v: unknown) => void;
+    mockGetNotifications
+      .mockReturnValueOnce(
+        new Promise((res) => {
+          resolveOld = res;
+        }),
+      )
+      .mockResolvedValueOnce({ items: MOCK_ITEMS });
+    const { result } = await renderHook(() => useNotifications('test-token'));
+
+    await act(async () => refreshNotifications());
+    await act(async () => resolveOld!({ items: [] }));
+
+    expect(result.current.notifications).toEqual(MOCK_ITEMS);
+    expect(result.current.loading).toBe(false);
   });
 
   it('sets error on fetch failure', async () => {
