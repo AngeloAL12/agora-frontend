@@ -31,11 +31,13 @@ export function ModerationReportCard({
           <View style={styles.iconWrap}>
             <Ionicons
               name={
-                report.target_type === 'MESSAGE'
-                  ? 'chatbubble-outline'
-                  : report.target_type === 'COMMENT'
-                    ? 'chatbox-ellipses-outline'
-                    : 'newspaper-outline'
+                report.target_type === 'AI_MESSAGE'
+                  ? 'sparkles-outline'
+                  : report.target_type === 'MESSAGE'
+                    ? 'chatbubble-outline'
+                    : report.target_type === 'COMMENT'
+                      ? 'chatbox-ellipses-outline'
+                      : 'newspaper-outline'
               }
               size={17}
               color={colors.bluePrimary}
@@ -72,7 +74,7 @@ export function ModerationReportCard({
             color={colors.activityGray}
           />
           <Text style={styles.metaText} numberOfLines={1}>
-            {report.reported_user_name}
+            {report.reported_user_name ?? 'Asistente de IA'}
           </Text>
         </View>
         <Text style={styles.dateText}>

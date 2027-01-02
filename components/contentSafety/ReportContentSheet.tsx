@@ -16,7 +16,11 @@ import {
 
 import AppBottomSheet from '@/components/AppBottomSheet';
 import { colors, typography } from '@/constants/theme';
-import { blockUser, reportContent } from '@/services/contentSafetyService';
+import {
+  blockUser,
+  reportAIContent,
+  reportContent,
+} from '@/services/contentSafetyService';
 import { ContentReportReason, ContentTargetType } from '@/types/contentSafety';
 
 const REASONS: {
@@ -32,154 +36,155 @@ const REASONS: {
   { value: 'OTHER', label: 'Otro motivo' },
 ];
 
-interface ReportContentSheetProps {
-  targetType: ContentTargetType;
-  targetId: number;
-  authorId: number;
+type ReportTarget =
+  | {
+      targetType: Exclude<ContentTargetType, 'AI_MESSAGE'>;
+      targetId: number;
+      authorId: number;
+    }
+  // Las respuestas de IA no se guardan en el servidor: se envía su texto.
+  | { targetType: 'AI_MESSAGE'; content: string };
+
+type ReportContentSheetProps = ReportTarget & {
   authorName: string;
   token: string;
   onSubmitted: (blocked: boolean) => void;
   onDismiss?: () => void;
-}
+};
 
 const ReportContentSheet = React.forwardRef<
   BottomSheetModal,
   ReportContentSheetProps
->(
-  (
-    {
-      targetType,
-      targetId,
-      authorId,
-      authorName,
-      token,
-      onSubmitted,
-      onDismiss,
-    },
-    ref,
-  ) => {
-    const [reason, setReason] = useState<ContentReportReason | null>(null);
-    const [details, setDetails] = useState('');
-    const [alsoBlock, setAlsoBlock] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+>((props, ref) => {
+  const { authorName, token, onSubmitted, onDismiss } = props;
+  const isAI = props.targetType === 'AI_MESSAGE';
+  const [reason, setReason] = useState<ContentReportReason | null>(null);
+  const [details, setDetails] = useState('');
+  const [alsoBlock, setAlsoBlock] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    function reset() {
-      setReason(null);
-      setDetails('');
-      setAlsoBlock(false);
-      setSubmitting(false);
-      setError(null);
-      onDismiss?.();
-    }
+  function reset() {
+    setReason(null);
+    setDetails('');
+    setAlsoBlock(false);
+    setSubmitting(false);
+    setError(null);
+    onDismiss?.();
+  }
 
-    async function handleSubmit() {
-      if (!reason || submitting) return;
-      setSubmitting(true);
-      setError(null);
+  async function handleSubmit() {
+    if (!reason || submitting) return;
+    setSubmitting(true);
+    setError(null);
 
-      try {
-        await reportContent(targetType, targetId, reason, details, token);
-        let blocked = false;
+    try {
+      let blocked = false;
+      if (props.targetType === 'AI_MESSAGE') {
+        await reportAIContent(props.content, reason, details, token);
+      } else {
+        await reportContent(
+          props.targetType,
+          props.targetId,
+          reason,
+          details,
+          token,
+        );
         if (alsoBlock) {
           try {
-            await blockUser(authorId, token);
+            await blockUser(props.authorId, token);
             blocked = true;
           } catch {
             // La denuncia ya se registró; el bloqueo puede reintentarse después.
           }
         }
-        await Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success,
-        );
-        onSubmitted(blocked);
-        if (ref && 'current' in ref) ref.current?.dismiss();
-      } catch (requestError) {
-        const apiError = requestError as { detail?: string };
-        setError(apiError?.detail ?? 'No pudimos enviar la denuncia.');
-      } finally {
-        setSubmitting(false);
       }
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      onSubmitted(blocked);
+      if (ref && 'current' in ref) ref.current?.dismiss();
+    } catch (requestError) {
+      const apiError = requestError as { detail?: string };
+      setError(apiError?.detail ?? 'No pudimos enviar la denuncia.');
+    } finally {
+      setSubmitting(false);
     }
+  }
 
-    return (
-      <AppBottomSheet
-        ref={ref}
-        onDismiss={reset}
-        minBottomPadding={16}
-        enableDynamicSizing={false}
-        snapPoints={['90%']}
-        contentStyle={styles.sheetContent}
+  return (
+    <AppBottomSheet
+      ref={ref}
+      onDismiss={reset}
+      minBottomPadding={16}
+      enableDynamicSizing={false}
+      snapPoints={['90%']}
+      contentStyle={styles.sheetContent}
+    >
+      <BottomSheetScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
       >
-        <BottomSheetScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          nestedScrollEnabled
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.heroRow}>
-            <View style={styles.iconWrap}>
-              <Ionicons
-                name="flag-outline"
-                size={24}
-                color={colors.errorText}
-              />
-            </View>
-            <View style={styles.heroCopy}>
-              <Text style={styles.title}>Denunciar contenido</Text>
-              <Text style={styles.subtitle}>
-                Tu identidad no se compartirá con {authorName}.
-              </Text>
-            </View>
+        <View style={styles.heroRow}>
+          <View style={styles.iconWrap}>
+            <Ionicons name="flag-outline" size={24} color={colors.errorText} />
           </View>
+          <View style={styles.heroCopy}>
+            <Text style={styles.title}>Denunciar contenido</Text>
+            <Text style={styles.subtitle}>
+              {isAI
+                ? 'La respuesta se enviará al equipo administrador.'
+                : `Tu identidad no se compartirá con ${authorName}.`}
+            </Text>
+          </View>
+        </View>
 
-          <Text style={styles.sectionLabel}>¿QUÉ ESTÁ OCURRIENDO?</Text>
-          <View style={styles.reasonGrid}>
-            {REASONS.map((item) => {
-              const selected = reason === item.value;
-              return (
-                <Pressable
-                  key={item.value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => setReason(item.value)}
-                  style={({ pressed }) => [
-                    styles.reason,
-                    selected && styles.reasonSelected,
-                    pressed && styles.pressed,
+        <Text style={styles.sectionLabel}>¿QUÉ ESTÁ OCURRIENDO?</Text>
+        <View style={styles.reasonGrid}>
+          {REASONS.map((item) => {
+            const selected = reason === item.value;
+            return (
+              <Pressable
+                key={item.value}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                onPress={() => setReason(item.value)}
+                style={({ pressed }) => [
+                  styles.reason,
+                  selected && styles.reasonSelected,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={[styles.radio, selected && styles.radioSelected]}>
+                  {selected ? <View style={styles.radioDot} /> : null}
+                </View>
+                <Text
+                  style={[
+                    styles.reasonText,
+                    selected && styles.reasonTextSelected,
                   ]}
                 >
-                  <View
-                    style={[styles.radio, selected && styles.radioSelected]}
-                  >
-                    {selected ? <View style={styles.radioDot} /> : null}
-                  </View>
-                  <Text
-                    style={[
-                      styles.reasonText,
-                      selected && styles.reasonTextSelected,
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
 
-          <BottomSheetTextInput
-            value={details}
-            onChangeText={setDetails}
-            placeholder="Agrega detalles (opcional)"
-            placeholderTextColor={colors.activityGray}
-            maxLength={1000}
-            multiline
-            style={styles.detailsInput}
-            accessibilityLabel="Detalles de la denuncia"
-          />
+        <BottomSheetTextInput
+          value={details}
+          onChangeText={setDetails}
+          placeholder="Agrega detalles (opcional)"
+          placeholderTextColor={colors.activityGray}
+          maxLength={1000}
+          multiline
+          style={styles.detailsInput}
+          accessibilityLabel="Detalles de la denuncia"
+        />
 
+        {isAI ? null : (
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: alsoBlock }}
@@ -203,44 +208,44 @@ const ReportContentSheet = React.forwardRef<
               </Text>
             </View>
           </Pressable>
+        )}
 
-          {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons
-                name="alert-circle-outline"
-                size={18}
-                color={colors.errorText}
-              />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
+        {error ? (
+          <View style={styles.errorBox}>
+            <Ionicons
+              name="alert-circle-outline"
+              size={18}
+              color={colors.errorText}
+            />
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : null}
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !reason || submitting }}
-            disabled={!reason || submitting}
-            onPress={() => void handleSubmit()}
-            style={({ pressed }) => [
-              styles.submitButton,
-              (!reason || submitting) && styles.submitDisabled,
-              pressed && styles.pressed,
-            ]}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.white} />
-            ) : (
-              <Text style={styles.submitText}>Enviar denuncia</Text>
-            )}
-          </Pressable>
-          <Text style={styles.disclaimer}>
-            El equipo administrador revisará el caso y tomará las medidas
-            necesarias.
-          </Text>
-        </BottomSheetScrollView>
-      </AppBottomSheet>
-    );
-  },
-);
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !reason || submitting }}
+          disabled={!reason || submitting}
+          onPress={() => void handleSubmit()}
+          style={({ pressed }) => [
+            styles.submitButton,
+            (!reason || submitting) && styles.submitDisabled,
+            pressed && styles.pressed,
+          ]}
+        >
+          {submitting ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Text style={styles.submitText}>Enviar denuncia</Text>
+          )}
+        </Pressable>
+        <Text style={styles.disclaimer}>
+          El equipo administrador revisará el caso y tomará las medidas
+          necesarias.
+        </Text>
+      </BottomSheetScrollView>
+    </AppBottomSheet>
+  );
+});
 
 const styles = StyleSheet.create({
   sheetContent: { flex: 1, paddingTop: 22 },

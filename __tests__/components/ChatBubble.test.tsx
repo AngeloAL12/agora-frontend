@@ -44,4 +44,22 @@ describe('ChatBubble', () => {
     expect(getByText('Mi mensaje')).toBeTruthy();
     expect(queryByLabelText('Mensaje de Tú: Mi mensaje')).toBeNull();
   });
+
+  it('permite reportar una respuesta del asistente', async () => {
+    const onMessageLongPress = jest.fn();
+    const { getByLabelText } = await render(
+      <ChatBubble
+        sender="assistant"
+        message="Respuesta de prueba"
+        onMessageLongPress={onMessageLongPress}
+      />,
+    );
+
+    await fireEvent(
+      getByLabelText('Mensaje de Bufi: Respuesta de prueba'),
+      'longPress',
+    );
+
+    expect(onMessageLongPress).toHaveBeenCalledTimes(1);
+  });
 });
